@@ -34,3 +34,7 @@
 .repeat:hover {
   color: var(--c-accent-hover);
 }
+.repeat:disabled {
+  color: var(--c-text-3);
+  cursor: not-allowed;
+}

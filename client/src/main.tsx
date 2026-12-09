@@ -5,9 +5,11 @@ import App from './App';
 import './styles/global.css';
 import { installAudioUnlock } from './audio/audioContext';
 import { initMic } from './audio/micManager';
+import { hydrateSession } from './engine/session';
 
 installAudioUnlock();
 initMic();
+void hydrateSession(); // saved session for Resume (IndexedDB)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

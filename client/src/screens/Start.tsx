@@ -1,7 +1,7 @@
 import type { TestMode } from '@shared/index';
 import { Header } from '../components/Header';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRightIcon, CheckCircleIcon, InfoIcon } from '../components/icons';
 import { LevelMeter } from '../components/LevelMeter';
 import { MicBlocked } from '../components/MicBlocked';
@@ -12,16 +12,59 @@ import { useAudioContextState } from '../audio/audioContext';
 import { useRecentSound } from '../audio/useLevel';
 import { useMicrophone } from '../audio/useMicrophone';
 import { requestMic } from '../audio/micManager';
-import { DEFAULT_DEVICE_ID } from '../store/settings';
-import { useTestStore } from '../engine/testStore';
+import { DEFAULT_DEVICE_ID, useSettings } from '../store/settings';
+import { bank, RANDOM_CARD } from '../engine/plan';
+import { discardSaved, startTest, useSession } from '../engine/session';
+import { partNumber, ROUTE_OF_STAGE } from '../engine/selectors';
+import { resumeSaved } from '../engine/session';
 import s from './Start.module.css';
 
-const MODES: { id: TestMode; label: string; to: string }[] = [
-  { id: 'full', label: 'Full test · 3 parts', to: '/part1' },
-  { id: 'p1', label: 'Part 1 only', to: '/part1' },
-  { id: 'p2', label: 'Part 2 only', to: '/part2/prep' },
-  { id: 'p3', label: 'Part 3 only', to: '/part3' },
+const MODES: { id: TestMode; label: string }[] = [
+  { id: 'full', label: 'Full test · 3 parts' },
+  { id: 'p1', label: 'Part 1 only' },
+  { id: 'p2', label: 'Part 2 only' },
+  { id: 'p3', label: 'Part 3 only' },
 ];
+
+/** The live level on Start switches off after this long without user activity. */
+const IDLE_RELEASE_MS = 60_000;
+const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
+
+function ago(ms: number): string {
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  return `${Math.floor(min / 60)} h ago`;
+}
+
+/** Current time, refreshed every 30 s (for "6 min ago"). */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return now;
+}
+
+/** Holds the mic for the level check; drops it after a minute of inactivity. */
+function useIdleMicCheck() {
+  const [checking, setChecking] = useState(false);
+  useEffect(() => {
+    if (!checking) return;
+    let timer = window.setTimeout(() => setChecking(false), IDLE_RELEASE_MS);
+    const bump = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setChecking(false), IDLE_RELEASE_MS);
+    };
+    ACTIVITY_EVENTS.forEach((e) => window.addEventListener(e, bump, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      ACTIVITY_EVENTS.forEach((e) => window.removeEventListener(e, bump));
+    };
+  }, [checking]);
+  return [checking, setChecking] as const;
+}
 
 const PARTS = [
   { title: 'Part 1 · Interview', desc: '4–5 min of short questions about you' },
@@ -30,13 +73,25 @@ const PARTS = [
 ];
 
 export default function Start() {
-  const mode = useTestStore((st) => st.mode);
-  const setMode = useTestStore((st) => st.setMode);
-  const startTo = MODES.find((m) => m.id === mode)?.to ?? '/part1';
+  const [mode, setMode] = useState<TestMode>('full');
+  const [cardId, setCardId] = useState<string>(RANDOM_CARD);
+  const practice = useSettings((st) => st.showQuestionText);
+  const setSetting = useSettings((st) => st.set);
+  const saved = useSession((st) => st.saved);
+  const now = useNow();
+  const location = useLocation();
+  const resumeRef = useRef<HTMLDivElement>(null);
+
+  // Sent here by a test URL without a running test → point at the Resume card.
+  const fromTest = !!(location.state as { from?: string } | null)?.from;
+  useEffect(() => {
+    if (fromTest && saved) resumeRef.current?.focus();
+  }, [fromTest, saved]);
 
   const navigate = useNavigate();
-  // Holds the mic only while permission is granted — never prompts on load.
-  const mic = useMicrophone({ active: true });
+  // The mic opens only on "Check microphone" / Start test — never by itself.
+  const [checking, setChecking] = useIdleMicCheck();
+  const mic = useMicrophone({ active: checking });
   const live = mic.status === 'live';
   const heard = useRecentSound(live);
   const ctxState = useAudioContextState((st) => st.state);
@@ -62,8 +117,21 @@ export default function Start() {
     setStarting(true);
     const result = await requestMic(); // denied → no new prompt, just re-reads permissions
     setStarting(false);
-    if (result === 'granted') navigate(startTo);
-    else if (result === 'denied' || result === 'unsupported') showBlocked();
+    if (result === 'granted') {
+      const state = startTest({ mode, cardId });
+      navigate(ROUTE_OF_STAGE[state.stage]);
+    } else if (result === 'denied' || result === 'unsupported') showBlocked();
+  };
+
+  const onResume = () => {
+    const state = resumeSaved();
+    if (state) navigate(ROUTE_OF_STAGE[state.stage]);
+  };
+
+  const checkMic = async () => {
+    setChecking(true);
+    const result = await requestMic();
+    if (result === 'denied' || result === 'unsupported') showBlocked();
   };
 
   const statusText = mic.error
@@ -85,6 +153,30 @@ export default function Start() {
 
       <main className={s.main}>
         <section className={s.intro}>
+          {saved && (
+            <div
+              ref={resumeRef}
+              tabIndex={-1}
+              className={s.resume}
+              role="region"
+              aria-label="Unfinished test"
+            >
+              <div className={s.resumeText}>
+                <span className={s.resumeTitle}>You have an unfinished test</span>
+                <span className={s.resumeSub}>
+                  It continues from the start of the question you were on.
+                </span>
+              </div>
+              <div className={s.resumeActions}>
+                <Button onClick={onResume}>
+                  Resume test (Part {partNumber(saved.state.stage)}, {ago(now - saved.savedAt)})
+                </Button>
+                <Button variant="secondary" onClick={discardSaved}>
+                  Discard
+                </Button>
+              </div>
+            </div>
+          )}
           <div className={s.heading}>
             <span className="eyebrow">Mock test</span>
             <h1 className={s.h1}>Speaking Mock Test</h1>
@@ -120,6 +212,49 @@ export default function Start() {
             </div>
           </fieldset>
 
+          {mode !== 'p1' && (
+            <label className={s.device}>
+              {mode === 'p3' ? 'Discussion topic' : 'Part 2 topic'}
+              <select
+                className={s.select}
+                value={cardId}
+                onChange={(e) => setCardId(e.target.value)}
+              >
+                <option value={RANDOM_CARD}>Random topic</option>
+                {bank.cueCards.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.title.replace(/\.$/, '')}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <fieldset className={s.modeBlock}>
+            <legend className={s.modeLabel}>Style</legend>
+            <div className={s.modes}>
+              {[
+                { on: true, label: 'Practice' },
+                { on: false, label: 'Exam' },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  aria-pressed={practice === o.on}
+                  className={`${s.mode} ${practice === o.on ? s.modeOn : ''}`}
+                  onClick={() => setSetting('showQuestionText', o.on)}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <span className={s.styleHint}>
+              {practice
+                ? 'Question text on screen, and you can pause the test.'
+                : 'Like the real exam: listen to the questions, no pausing.'}
+            </span>
+          </fieldset>
+
           <ul className={s.tips}>
             <li>
               <span className={s.bullet} />
@@ -147,7 +282,13 @@ export default function Start() {
             </div>
           ) : (
             <>
-              {mic.permission === 'granted' ? (
+              {mic.permission === 'granted' && !checking ? (
+                <div className={s.meterPlaceholder}>
+                  <Button variant="secondary" onClick={() => void checkMic()}>
+                    Check microphone
+                  </Button>
+                </div>
+              ) : mic.permission === 'granted' ? (
                 <>
                   <LevelMeter live={live} />
                   {heard ? (
@@ -195,7 +336,7 @@ export default function Start() {
                   ))}
                 </select>
               </label>
-              <MicTest />
+              <MicTest onRecord={() => setChecking(true)} />
             </>
           )}
           <Button

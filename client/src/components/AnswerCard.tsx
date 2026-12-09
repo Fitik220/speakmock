@@ -1,4 +1,4 @@
-import { PlayIcon } from './icons';
+import { PauseIcon, PlayIcon } from './icons';
 import s from './AnswerCard.module.css';
 
 export type MarkType = 'grammar' | 'lexis' | 'filler';
@@ -11,9 +11,12 @@ export interface AnswerCardProps {
   tag: string;
   question: string;
   length: string;
-  parts: TranscriptPart[];
-  feedback: string;
-  better: string;
+  /** Transcript and feedback arrive with scoring (Stage 5). */
+  parts?: TranscriptPart[];
+  feedback?: string;
+  better?: string;
+  onPlay?: () => void;
+  playing?: boolean;
 }
 
 const MARK_LABEL: Record<MarkType, string> = {
@@ -22,7 +25,16 @@ const MARK_LABEL: Record<MarkType, string> = {
   filler: 'Filler or long pause',
 };
 
-export function AnswerCard({ tag, question, length, parts, feedback, better }: AnswerCardProps) {
+export function AnswerCard({
+  tag,
+  question,
+  length,
+  parts,
+  feedback,
+  better,
+  onPlay,
+  playing,
+}: AnswerCardProps) {
   return (
     <article className={s.card}>
       <div className={s.top}>
@@ -30,32 +42,42 @@ export function AnswerCard({ tag, question, length, parts, feedback, better }: A
           <span className={s.tag}>{tag}</span>
           <h3 className={s.q}>{question}</h3>
         </div>
-        <button type="button" className={s.play} aria-label={`Play your recording, ${length}`}>
-          <PlayIcon />
+        <button
+          type="button"
+          className={s.play}
+          aria-label={`${playing ? 'Pause' : 'Play'} your recording, ${length}`}
+          aria-pressed={playing}
+          onClick={onPlay}
+        >
+          {playing ? <PauseIcon /> : <PlayIcon />}
           {length}
         </button>
       </div>
-      <p className={s.transcript}>
-        {parts.map((p, i) =>
-          p.mark ? (
-            <mark key={i} className={`${s.hl} ${s[p.mark]}`} title={MARK_LABEL[p.mark]}>
-              {p.t}
-            </mark>
-          ) : (
-            <span key={i}>{p.t}</span>
-          ),
-        )}
-      </p>
-      <div className={s.boxes}>
-        <div className={`${s.box} ${s.feedback}`}>
-          <span className={s.boxTitle}>Feedback</span>
-          <span className={s.boxText}>{feedback}</span>
+      {parts && (
+        <p className={s.transcript}>
+          {parts.map((p, i) =>
+            p.mark ? (
+              <mark key={i} className={`${s.hl} ${s[p.mark]}`} title={MARK_LABEL[p.mark]}>
+                {p.t}
+              </mark>
+            ) : (
+              <span key={i}>{p.t}</span>
+            ),
+          )}
+        </p>
+      )}
+      {feedback && better && (
+        <div className={s.boxes}>
+          <div className={`${s.box} ${s.feedback}`}>
+            <span className={s.boxTitle}>Feedback</span>
+            <span className={s.boxText}>{feedback}</span>
+          </div>
+          <div className={`${s.box} ${s.better}`}>
+            <span className={s.boxTitle}>Band 7+ version</span>
+            <span className={s.boxText}>{better}</span>
+          </div>
         </div>
-        <div className={`${s.box} ${s.better}`}>
-          <span className={s.boxTitle}>Band 7+ version</span>
-          <span className={s.boxText}>{better}</span>
-        </div>
-      </div>
+      )}
     </article>
   );
 }

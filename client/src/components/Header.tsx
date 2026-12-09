@@ -1,6 +1,9 @@
-import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { MicIcon } from './icons';
+import { useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { exitTest, test, useSession } from '../engine/session';
+import { useSettings } from '../store/settings';
+import { ConfirmDialog } from './ConfirmDialog';
+import { MicIcon, PauseIcon, PlayIcon } from './icons';
 import { SettingsButton } from './SettingsButton';
 import s from './Header.module.css';
 
@@ -28,15 +31,58 @@ export function Header({ roomy, center, children }: HeaderProps) {
   );
 }
 
-/** Right-side cluster for test screens: optional timer + Settings gear + Exit. */
+/** Right-side cluster for test screens: timer, Pause (practice mode), Settings gear, Exit. */
 export function TestHeaderActions({ timer }: { timer?: ReactNode }) {
+  const navigate = useNavigate();
+  const running = useSession((st) => !!st.state && st.state.stage !== 'finished');
+  const paused = useSession((st) => !!st.state?.paused);
+  const practice = useSettings((st) => st.showQuestionText);
+  const [confirm, setConfirm] = useState(false);
+  const pausedBefore = useRef(false);
+
+  const onExit = () => {
+    if (!running) return navigate('/');
+    pausedBefore.current = paused;
+    test.pause(); // nothing runs on while the question is open
+    setConfirm(true);
+  };
+
   return (
     <div className={s.right}>
       {timer}
+      {running && (practice || paused) && (
+        <button
+          type="button"
+          className={s.exit}
+          aria-pressed={paused}
+          onClick={() => (paused ? test.resume() : test.pause())}
+        >
+          {paused ? <PlayIcon /> : <PauseIcon />}
+          <span className={s.pauseText}>{paused ? 'Resume' : 'Pause'}</span>
+        </button>
+      )}
       <SettingsButton />
-      <Link to="/" className={s.exit}>
+      <button type="button" className={s.exit} onClick={onExit}>
         Exit
-      </Link>
+      </button>
+      <ConfirmDialog
+        open={confirm}
+        title="Leave the test?"
+        confirmLabel="Exit test"
+        cancelLabel="Keep going"
+        onCancel={() => {
+          setConfirm(false);
+          if (!pausedBefore.current) test.resume();
+        }}
+        onConfirm={() => {
+          setConfirm(false);
+          exitTest();
+          navigate('/');
+        }}
+      >
+        Your progress will be saved. You can resume from the start screen within 24 hours — the
+        current question will be asked again.
+      </ConfirmDialog>
     </div>
   );
 }

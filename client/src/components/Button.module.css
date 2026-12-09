@@ -70,3 +70,7 @@
 .btn[aria-busy='true'] {
   cursor: progress;
 }
+.btn:disabled:not([aria-busy='true']) {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

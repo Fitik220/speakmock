@@ -19,6 +19,8 @@ export interface Settings {
   volume: number;
   showQuestionText: boolean;
   autoStopOnSilence: boolean;
+  /** Recording starts by itself when the examiner finishes the question. */
+  autoStartAnswer: boolean;
   hotkeys: boolean;
 }
 
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   volume: 1,
   showQuestionText: true,
   autoStopOnSilence: true,
+  autoStartAnswer: false,
   hotkeys: true,
 };
 

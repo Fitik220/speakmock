@@ -50,3 +50,10 @@
   border-radius: 4px;
   background: var(--c-rec);
 }
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+.idle:disabled:hover {
+  background: var(--c-accent);
+}

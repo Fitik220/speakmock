@@ -11,15 +11,27 @@ interface MicButtonProps {
   gap?: number;
   /** Rendered above the button (Part 1 puts the waveform / spacer here). */
   above?: ReactNode;
+  /** Mic locked (examiner speaking) — shows `disabledLabel` instead of the hint. */
+  disabled?: boolean;
+  disabledLabel?: string;
 }
 
-export function MicButton({ recording, onToggle, elapsed, gap = 18, above }: MicButtonProps) {
+export function MicButton({
+  recording,
+  onToggle,
+  elapsed,
+  gap = 18,
+  above,
+  disabled,
+  disabledLabel,
+}: MicButtonProps) {
   return (
     <div className={s.wrap} style={{ gap }}>
       {above}
       <button
         type="button"
         onClick={onToggle}
+        disabled={disabled}
         aria-label={recording ? 'Stop answering' : 'Start answering'}
         aria-pressed={recording}
         className={`${s.btn} ${recording ? s.recording : s.idle}`}
@@ -32,7 +44,9 @@ export function MicButton({ recording, onToggle, elapsed, gap = 18, above }: Mic
           Recording · {elapsed} — tap to finish
         </div>
       ) : (
-        <span className={s.hint}>Tap to answer</span>
+        <span className={s.hint} role="status">
+          {disabled ? disabledLabel : 'Tap to answer'}
+        </span>
       )}
     </div>
   );

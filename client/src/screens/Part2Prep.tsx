@@ -3,14 +3,21 @@ import { PartStepper } from '../components/PartStepper';
 import { CueCard } from '../components/CueCard';
 import { NotesBox } from '../components/NotesBox';
 import { TimerRing } from '../components/TimerRing';
-import { ButtonLink } from '../components/Button';
-import { mockCueCard, mockPart2 } from '../data/mock';
-import { useTestStore } from '../engine/testStore';
+import { Button } from '../components/Button';
+import { TIMING } from '../engine/machine';
+import { test, useSession } from '../engine/session';
+import { examinerSpeaking, examinerText } from '../engine/selectors';
+import { useSettings } from '../store/settings';
 import s from './Part2.module.css';
 
 export default function Part2Prep() {
-  const notes = useTestStore((st) => st.notes);
-  const setNotes = useTestStore((st) => st.setNotes);
+  const state = useSession((st) => st.state)!;
+  const practice = useSettings((st) => st.showQuestionText);
+  const t = state.turn;
+  const prepping = t.type === 'prep';
+  const fallback = t.type === 'examiner' && t.fallback;
+  const total = TIMING.P2_PREP_MS / 1000;
+  const remaining = prepping ? Math.max(0, (t.endsAt - state.clock) / 1000) : total;
 
   return (
     <div className="page">
@@ -24,20 +31,44 @@ export default function Part2Prep() {
             <span className="eyebrow">Your cue card</span>
             <p className={s.introText}>You have one minute to prepare. Make notes if you wish.</p>
           </div>
-          <CueCard card={mockCueCard} variant="full" />
-          <NotesBox mode="edit" value={notes} onChange={setNotes} />
+          <CueCard card={state.plan.card} variant="full" />
+          <NotesBox mode="edit" value={state.notes} onChange={test.setNotes} />
         </section>
 
         <aside className={s.timerAside}>
           <span className={s.timerLabel}>Preparation time</span>
-          <TimerRing remaining={mockPart2.prepRemaining} total={mockPart2.prepTotal} />
-          <p className={s.timerText}>
-            Recording starts automatically when the timer ends. You'll then speak for up to 2
-            minutes.
-          </p>
-          <ButtonLink to="/part2/speak" variant="outlineDark" size="lg" block>
-            I'm ready — start speaking
-          </ButtonLink>
+          <TimerRing remaining={remaining} total={total} />
+          {prepping ? (
+            <p className={s.timerText}>
+              Recording starts automatically when the timer ends. You'll then speak for up to 2
+              minutes.
+            </p>
+          ) : (
+            <p className={s.timerText} aria-live="polite">
+              {state.paused
+                ? 'Paused'
+                : fallback || practice
+                  ? examinerText(state)
+                  : examinerSpeaking(state)
+                    ? 'The examiner is introducing Part 2…'
+                    : ''}
+            </p>
+          )}
+          {fallback ? (
+            <Button variant="outlineDark" size="lg" block onClick={() => test.continue()}>
+              Continue
+            </Button>
+          ) : (
+            <Button
+              variant="outlineDark"
+              size="lg"
+              block
+              disabled={!prepping || state.paused}
+              onClick={() => test.ready()}
+            >
+              I'm ready — start speaking
+            </Button>
+          )}
         </aside>
       </main>
     </div>

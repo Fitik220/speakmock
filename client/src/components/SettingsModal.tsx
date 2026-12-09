@@ -3,6 +3,7 @@ import { useAudioContextState } from '../audio/audioContext';
 import { QUALITY_PRESETS } from '../audio/quality';
 import { useRecentSound } from '../audio/useLevel';
 import { useMicrophone } from '../audio/useMicrophone';
+import { requestMic } from '../audio/micManager';
 import { resolveVoice, speak, useEnglishVoices, VOICE_GROUPS, voiceGroup } from '../audio/voices';
 import {
   DEFAULT_DEVICE_ID,
@@ -86,6 +87,18 @@ function SettingsBody() {
       <Section title="Microphone">
         {blocked ? (
           <MicBlocked reason={mic.permission as 'denied' | 'unsupported'} variant="panel" />
+        ) : mic.permission !== 'granted' ? (
+          // No prompt on open: the browser asks only when the user chooses to check.
+          <div className={s.micAsk}>
+            <span className={s.hint}>
+              {mic.requesting
+                ? 'Choose “Allow” in your browser’s prompt'
+                : (mic.error ?? 'We’ll ask for microphone access when you check it.')}
+            </span>
+            <Button variant="secondary" disabled={mic.requesting} onClick={() => void requestMic()}>
+              Check microphone
+            </Button>
+          </div>
         ) : (
           <>
             <label className={s.field}>
@@ -233,8 +246,8 @@ function SettingsBody() {
 
       <Section title="During the test">
         <Toggle
-          label="Show question text"
-          hint="Practice mode. Turn off for exam mode — listen only."
+          label="Practice mode"
+          hint="Show the question text and allow pausing. Off = exam mode: listen only."
           checked={settings.showQuestionText}
           onChange={(v) => settings.set('showQuestionText', v)}
         />
@@ -245,8 +258,14 @@ function SettingsBody() {
           onChange={(v) => settings.set('autoStopOnSilence', v)}
         />
         <Toggle
+          label="Start answering automatically"
+          hint="Recording starts as soon as the examiner finishes the question."
+          checked={settings.autoStartAnswer}
+          onChange={(v) => settings.set('autoStartAnswer', v)}
+        />
+        <Toggle
           label="Keyboard shortcuts"
-          hint="Space starts and stops an answer."
+          hint="Space starts and stops an answer, R repeats the question."
           checked={settings.hotkeys}
           onChange={(v) => settings.set('hotkeys', v)}
         />

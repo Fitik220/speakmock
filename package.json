@@ -13,7 +13,8 @@
     "build": "npm run build -w client && npm run build -w server",
     "typecheck": "tsc -p shared && tsc -p client --noEmit && tsc -p server --noEmit",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "test": "npm run test -w client"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -162,3 +162,10 @@
     font-size: 64px;
   }
 }
+.recIdle {
+  background: var(--c-bg);
+  color: var(--c-text-2);
+}
+.recIdle .recDot {
+  background: var(--c-text-3);
+}

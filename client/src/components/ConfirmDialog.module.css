@@ -1,0 +1,30 @@
+.dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 28px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card-lg);
+  background: var(--c-surface);
+  color: var(--c-text);
+  box-shadow: 0 24px 64px rgba(21, 23, 28, 0.2);
+}
+.dialog::backdrop {
+  background: rgba(21, 23, 28, 0.45);
+}
+.title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+}
+.text {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--c-text-2);
+}
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 24px;
+}

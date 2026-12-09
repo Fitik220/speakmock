@@ -1,0 +1,907 @@
+{
+  "version": 1,
+  "part1Intro": [
+    { "id": "p1-intro-name", "text": "Could you tell me your full name, please?" },
+    { "id": "p1-intro-from", "text": "And where are you from?" },
+    { "id": "p1-intro-occupation", "text": "Do you work, or are you a student at the moment?" }
+  ],
+  "part1Topics": [
+    {
+      "id": "hometown",
+      "title": "your hometown",
+      "questions": [
+        { "id": "p1-hometown-1", "text": "What is your hometown best known for?" },
+        { "id": "p1-hometown-2", "text": "What do you like most about living there?" },
+        { "id": "p1-hometown-3", "text": "Has your hometown changed much since you were a child?" },
+        { "id": "p1-hometown-4", "text": "Would you like to live there in the future?" }
+      ]
+    },
+    {
+      "id": "work-study",
+      "title": "your work or studies",
+      "questions": [
+        { "id": "p1-workstudy-1", "text": "Why did you choose your job or your subject?" },
+        {
+          "id": "p1-workstudy-2",
+          "text": "What does a typical day at work or university look like for you?"
+        },
+        { "id": "p1-workstudy-3", "text": "Which part of it do you find the most challenging?" },
+        { "id": "p1-workstudy-4", "text": "What would you like to do after this?" }
+      ]
+    },
+    {
+      "id": "home",
+      "title": "the place where you live",
+      "questions": [
+        { "id": "p1-home-1", "text": "Do you live in a house or an apartment?" },
+        { "id": "p1-home-2", "text": "Which room in your home do you spend the most time in?" },
+        {
+          "id": "p1-home-3",
+          "text": "Is there anything you would like to change about your home?"
+        },
+        {
+          "id": "p1-home-4",
+          "text": "Do you think you will move somewhere else in the next few years?"
+        }
+      ]
+    },
+    {
+      "id": "hobbies",
+      "title": "hobbies",
+      "questions": [
+        { "id": "p1-hobbies-1", "text": "What do you like doing in your free time?" },
+        { "id": "p1-hobbies-2", "text": "Did you have the same hobbies when you were younger?" },
+        {
+          "id": "p1-hobbies-3",
+          "text": "Do you prefer hobbies you can do alone or with other people?"
+        },
+        { "id": "p1-hobbies-4", "text": "Is there a new hobby you would like to try?" }
+      ]
+    },
+    {
+      "id": "music",
+      "title": "music",
+      "questions": [
+        { "id": "p1-music-1", "text": "What kind of music do you usually listen to?" },
+        { "id": "p1-music-2", "text": "When do you listen to music during the day?" },
+        { "id": "p1-music-3", "text": "Have you ever learned to play an instrument?" },
+        { "id": "p1-music-4", "text": "Do you prefer live music or recorded music?" }
+      ]
+    },
+    {
+      "id": "food",
+      "title": "food and cooking",
+      "questions": [
+        { "id": "p1-food-1", "text": "What is a typical meal in your country?" },
+        { "id": "p1-food-2", "text": "Do you enjoy cooking at home?" },
+        { "id": "p1-food-3", "text": "Is there any food you disliked as a child but enjoy now?" },
+        { "id": "p1-food-4", "text": "How often do you eat out at restaurants?" }
+      ]
+    },
+    {
+      "id": "weather",
+      "title": "the weather",
+      "questions": [
+        { "id": "p1-weather-1", "text": "What is the weather usually like where you live?" },
+        { "id": "p1-weather-2", "text": "Which season do you enjoy the most, and why?" },
+        { "id": "p1-weather-3", "text": "Does the weather ever change your plans?" },
+        { "id": "p1-weather-4", "text": "Would you prefer to live somewhere hotter or colder?" }
+      ]
+    },
+    {
+      "id": "sport",
+      "title": "sport and exercise",
+      "questions": [
+        { "id": "p1-sport-1", "text": "Do you play any sports at the moment?" },
+        { "id": "p1-sport-2", "text": "Which sports are popular in your country?" },
+        { "id": "p1-sport-3", "text": "Do you prefer watching sport or taking part in it?" },
+        { "id": "p1-sport-4", "text": "How do you usually stay active during the week?" }
+      ]
+    },
+    {
+      "id": "reading",
+      "title": "reading",
+      "questions": [
+        { "id": "p1-reading-1", "text": "How much time do you spend reading each week?" },
+        { "id": "p1-reading-2", "text": "Do you prefer paper books or reading on a screen?" },
+        { "id": "p1-reading-3", "text": "What did you enjoy reading when you were a child?" },
+        { "id": "p1-reading-4", "text": "Is there a book you would recommend to a friend?" }
+      ]
+    },
+    {
+      "id": "technology",
+      "title": "technology",
+      "questions": [
+        { "id": "p1-technology-1", "text": "Which device do you use the most every day?" },
+        { "id": "p1-technology-2", "text": "What do you mainly use the internet for?" },
+        { "id": "p1-technology-3", "text": "Is there an app you couldn't live without?" },
+        { "id": "p1-technology-4", "text": "Do you ever try to spend a day without your phone?" }
+      ]
+    },
+    {
+      "id": "travel",
+      "title": "travelling",
+      "questions": [
+        { "id": "p1-travel-1", "text": "Do you enjoy travelling?" },
+        { "id": "p1-travel-2", "text": "Where did you go on your last trip?" },
+        { "id": "p1-travel-3", "text": "Do you prefer to travel alone or with others?" },
+        { "id": "p1-travel-4", "text": "Which country would you most like to visit one day?" }
+      ]
+    },
+    {
+      "id": "friends",
+      "title": "friends",
+      "questions": [
+        { "id": "p1-friends-1", "text": "How often do you see your friends?" },
+        { "id": "p1-friends-2", "text": "What do you usually do together?" },
+        { "id": "p1-friends-3", "text": "Is it easy for you to make new friends?" },
+        { "id": "p1-friends-4", "text": "Do you still keep in touch with friends from school?" }
+      ]
+    },
+    {
+      "id": "shopping",
+      "title": "shopping",
+      "questions": [
+        { "id": "p1-shopping-1", "text": "Do you enjoy going shopping?" },
+        { "id": "p1-shopping-2", "text": "Do you buy more things online or in shops?" },
+        { "id": "p1-shopping-3", "text": "What was the last thing you bought for yourself?" },
+        {
+          "id": "p1-shopping-4",
+          "text": "Do you usually plan your shopping or decide in the moment?"
+        }
+      ]
+    },
+    {
+      "id": "transport",
+      "title": "transport",
+      "questions": [
+        { "id": "p1-transport-1", "text": "How do you usually get to work or university?" },
+        { "id": "p1-transport-2", "text": "Is public transport good where you live?" },
+        { "id": "p1-transport-3", "text": "Do you enjoy long journeys by car, bus or train?" },
+        {
+          "id": "p1-transport-4",
+          "text": "How do you think transport in your city could be improved?"
+        }
+      ]
+    },
+    {
+      "id": "daily-routine",
+      "title": "your daily routine",
+      "questions": [
+        { "id": "p1-routine-1", "text": "What time do you usually get up on a weekday?" },
+        { "id": "p1-routine-2", "text": "Which part of the day do you like the most?" },
+        {
+          "id": "p1-routine-3",
+          "text": "Is your weekend routine very different from your weekday one?"
+        },
+        {
+          "id": "p1-routine-4",
+          "text": "Is there anything you would like to change about your routine?"
+        }
+      ]
+    }
+  ],
+  "cueCards": [
+    {
+      "id": "place-liked",
+      "topic": "Travel and tourism",
+      "title": "Describe a place you visited that you really liked.",
+      "points": ["where it was", "when you went there", "what you did there"],
+      "explain": "and explain why you liked this place so much.",
+      "explainShort": "and explain why you liked it",
+      "roundOff": [
+        { "id": "p2-place-liked-r1", "text": "Would you like to go back there one day?" },
+        { "id": "p2-place-liked-r2", "text": "Did you take many photos while you were there?" }
+      ],
+      "part3": [
+        {
+          "id": "tourism",
+          "title": "Tourism",
+          "questions": [
+            {
+              "id": "p3-place-liked-tourism-1",
+              "text": "Why do you think some people prefer to travel abroad rather than in their own country?"
+            },
+            { "id": "p3-place-liked-tourism-2", "text": "How does tourism change a small town?" },
+            {
+              "id": "p3-place-liked-tourism-3",
+              "text": "Should popular sights limit the number of visitors each day?"
+            },
+            {
+              "id": "p3-place-liked-tourism-4",
+              "text": "How has the way people plan holidays changed in recent years?"
+            }
+          ]
+        },
+        {
+          "id": "heritage",
+          "title": "Historic places",
+          "questions": [
+            {
+              "id": "p3-place-liked-heritage-1",
+              "text": "Why is it important to protect old buildings?"
+            },
+            {
+              "id": "p3-place-liked-heritage-2",
+              "text": "Who should pay for the upkeep of historic sites?"
+            },
+            {
+              "id": "p3-place-liked-heritage-3",
+              "text": "Do young people today care about history as much as older generations?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "person-admire",
+      "topic": "Role models",
+      "title": "Describe a person you admire.",
+      "points": ["who this person is", "how you know about them", "what they have done"],
+      "explain": "and explain why you admire this person.",
+      "explainShort": "and explain why you admire them",
+      "roundOff": [
+        { "id": "p2-person-admire-r1", "text": "Do your friends admire this person too?" }
+      ],
+      "part3": [
+        {
+          "id": "role-models",
+          "title": "Role models",
+          "questions": [
+            {
+              "id": "p3-person-admire-rolemodels-1",
+              "text": "What qualities make someone a good role model?"
+            },
+            {
+              "id": "p3-person-admire-rolemodels-2",
+              "text": "Do celebrities have a responsibility to behave well in public?"
+            },
+            {
+              "id": "p3-person-admire-rolemodels-3",
+              "text": "Are role models more important for children or for adults?"
+            }
+          ]
+        },
+        {
+          "id": "success",
+          "title": "Success",
+          "questions": [
+            {
+              "id": "p3-person-admire-success-1",
+              "text": "How do people in your country usually define success?"
+            },
+            {
+              "id": "p3-person-admire-success-2",
+              "text": "Is hard work more important than talent?"
+            },
+            {
+              "id": "p3-person-admire-success-3",
+              "text": "Why do some successful people choose to stay out of the spotlight?"
+            },
+            {
+              "id": "p3-person-admire-success-4",
+              "text": "Has the idea of success changed compared with your parents' generation?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "object-useful",
+      "topic": "Possessions",
+      "title": "Describe an object you own that is very useful to you.",
+      "points": ["what it is", "when you got it", "how often you use it"],
+      "explain": "and explain why it is so useful to you.",
+      "explainShort": "and explain why it is useful",
+      "roundOff": [
+        { "id": "p2-object-useful-r1", "text": "Would you lend this object to a friend?" }
+      ],
+      "part3": [
+        {
+          "id": "consumerism",
+          "title": "Buying things",
+          "questions": [
+            {
+              "id": "p3-object-useful-consumerism-1",
+              "text": "Why do people often buy things they don't really need?"
+            },
+            {
+              "id": "p3-object-useful-consumerism-2",
+              "text": "How does advertising influence what young people want?"
+            },
+            {
+              "id": "p3-object-useful-consumerism-3",
+              "text": "Is it better to repair old things or replace them?"
+            }
+          ]
+        },
+        {
+          "id": "design",
+          "title": "Design",
+          "questions": [
+            { "id": "p3-object-useful-design-1", "text": "What makes a product well designed?" },
+            {
+              "id": "p3-object-useful-design-2",
+              "text": "Do people value appearance more than usefulness?"
+            },
+            {
+              "id": "p3-object-useful-design-3",
+              "text": "Should companies be required to make products that last longer?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "celebration",
+      "topic": "Celebrations",
+      "title": "Describe a celebration you enjoyed.",
+      "points": ["what was celebrated", "where it took place", "who was there"],
+      "explain": "and explain why you enjoyed it.",
+      "explainShort": "and explain why you enjoyed it",
+      "roundOff": [
+        { "id": "p2-celebration-r1", "text": "Do you enjoy organising celebrations yourself?" }
+      ],
+      "part3": [
+        {
+          "id": "traditions",
+          "title": "Traditions",
+          "questions": [
+            {
+              "id": "p3-celebration-traditions-1",
+              "text": "Why do traditional festivals matter to communities?"
+            },
+            {
+              "id": "p3-celebration-traditions-2",
+              "text": "Are traditional celebrations becoming more commercial?"
+            },
+            {
+              "id": "p3-celebration-traditions-3",
+              "text": "How do young people celebrate differently from their grandparents?"
+            }
+          ]
+        },
+        {
+          "id": "family-events",
+          "title": "Family events",
+          "questions": [
+            {
+              "id": "p3-celebration-family-1",
+              "text": "Why do some families spend a lot of money on weddings?"
+            },
+            {
+              "id": "p3-celebration-family-2",
+              "text": "Is it still important for families to get together regularly?"
+            },
+            {
+              "id": "p3-celebration-family-3",
+              "text": "How has technology changed the way families celebrate together?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "skill-learned",
+      "topic": "Learning and skills",
+      "title": "Describe a skill you learned that you are proud of.",
+      "points": ["what the skill is", "how you learned it", "how long it took"],
+      "explain": "and explain why you are proud of it.",
+      "explainShort": "and explain why you are proud of it",
+      "roundOff": [
+        { "id": "p2-skill-learned-r1", "text": "Do you still use this skill regularly?" }
+      ],
+      "part3": [
+        {
+          "id": "learning",
+          "title": "Ways of learning",
+          "questions": [
+            {
+              "id": "p3-skill-learned-learning-1",
+              "text": "Is it easier to learn a skill from a teacher or by yourself online?"
+            },
+            {
+              "id": "p3-skill-learned-learning-2",
+              "text": "Why do adults often find it harder to learn new things than children?"
+            },
+            {
+              "id": "p3-skill-learned-learning-3",
+              "text": "Should schools teach more practical skills?"
+            }
+          ]
+        },
+        {
+          "id": "work-skills",
+          "title": "Skills for work",
+          "questions": [
+            {
+              "id": "p3-skill-learned-workskills-1",
+              "text": "Which skills will be most valuable in the job market in the future?"
+            },
+            {
+              "id": "p3-skill-learned-workskills-2",
+              "text": "Should employers pay for their staff to keep learning?"
+            },
+            {
+              "id": "p3-skill-learned-workskills-3",
+              "text": "Are people's soft skills as important as their qualifications?"
+            },
+            {
+              "id": "p3-skill-learned-workskills-4",
+              "text": "How might automation change which skills people need?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "book-film",
+      "topic": "Stories and media",
+      "title": "Describe a book or film that made a strong impression on you.",
+      "points": ["what it was called", "what it was about", "when you read or saw it"],
+      "explain": "and explain why it made such an impression on you.",
+      "explainShort": "and explain why it impressed you",
+      "roundOff": [{ "id": "p2-book-film-r1", "text": "Have you recommended it to anyone?" }],
+      "part3": [
+        {
+          "id": "storytelling",
+          "title": "Storytelling",
+          "questions": [
+            {
+              "id": "p3-book-film-storytelling-1",
+              "text": "Why do people of all ages enjoy stories?"
+            },
+            {
+              "id": "p3-book-film-storytelling-2",
+              "text": "Are films based on books usually as good as the original?"
+            },
+            {
+              "id": "p3-book-film-storytelling-3",
+              "text": "What can children learn from the stories they are told?"
+            }
+          ]
+        },
+        {
+          "id": "media-habits",
+          "title": "Media habits",
+          "questions": [
+            {
+              "id": "p3-book-film-media-1",
+              "text": "Has streaming changed the way people watch films?"
+            },
+            { "id": "p3-book-film-media-2", "text": "Do people read less now than in the past?" },
+            {
+              "id": "p3-book-film-media-3",
+              "text": "Should governments support their national film industry?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "journey",
+      "topic": "Journeys",
+      "title": "Describe a memorable journey you made.",
+      "points": ["where you were going", "how you travelled", "who you were with"],
+      "explain": "and explain why the journey was memorable.",
+      "explainShort": "and explain why it was memorable",
+      "roundOff": [{ "id": "p2-journey-r1", "text": "Would you make the same journey again?" }],
+      "part3": [
+        {
+          "id": "commuting",
+          "title": "Daily travel",
+          "questions": [
+            {
+              "id": "p3-journey-commuting-1",
+              "text": "Why do so many people choose to drive to work instead of using public transport?"
+            },
+            {
+              "id": "p3-journey-commuting-2",
+              "text": "How could cities encourage more people to cycle?"
+            },
+            {
+              "id": "p3-journey-commuting-3",
+              "text": "Will working from home reduce traffic in the long term?"
+            }
+          ]
+        },
+        {
+          "id": "long-distance",
+          "title": "Long-distance travel",
+          "questions": [
+            {
+              "id": "p3-journey-longdistance-1",
+              "text": "Is air travel too cheap considering its effect on the environment?"
+            },
+            {
+              "id": "p3-journey-longdistance-2",
+              "text": "Why do some people prefer slow travel, such as trains or boats?"
+            },
+            {
+              "id": "p3-journey-longdistance-3",
+              "text": "How might travel look different in fifty years?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "topic": "Decisions",
+      "title": "Describe an important decision you made.",
+      "points": ["what the decision was", "when you made it", "who helped you decide"],
+      "explain": "and explain how you feel about it now.",
+      "explainShort": "and explain how you feel about it now",
+      "roundOff": [{ "id": "p2-decision-r1", "text": "Do you usually make decisions quickly?" }],
+      "part3": [
+        {
+          "id": "choices",
+          "title": "Making choices",
+          "questions": [
+            {
+              "id": "p3-decision-choices-1",
+              "text": "Do young people today have too many choices?"
+            },
+            {
+              "id": "p3-decision-choices-2",
+              "text": "Should parents make important decisions for their teenage children?"
+            },
+            {
+              "id": "p3-decision-choices-3",
+              "text": "Why do some people find it hard to make decisions?"
+            }
+          ]
+        },
+        {
+          "id": "advice",
+          "title": "Advice",
+          "questions": [
+            {
+              "id": "p3-decision-advice-1",
+              "text": "Who do people in your country usually turn to for advice?"
+            },
+            { "id": "p3-decision-advice-2", "text": "Is advice from the internet reliable?" },
+            {
+              "id": "p3-decision-advice-3",
+              "text": "Is it better to learn from your own mistakes or from other people's advice?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "building",
+      "topic": "Buildings and cities",
+      "title": "Describe a building you find interesting.",
+      "points": ["where it is", "what it looks like", "what it is used for"],
+      "explain": "and explain why you find it interesting.",
+      "explainShort": "and explain why it interests you",
+      "roundOff": [{ "id": "p2-building-r1", "text": "Have you been inside this building?" }],
+      "part3": [
+        {
+          "id": "architecture",
+          "title": "Architecture",
+          "questions": [
+            {
+              "id": "p3-building-architecture-1",
+              "text": "Should new buildings match the style of older ones nearby?"
+            },
+            {
+              "id": "p3-building-architecture-2",
+              "text": "Why do some cities build very tall skyscrapers?"
+            },
+            {
+              "id": "p3-building-architecture-3",
+              "text": "How can buildings be made more environmentally friendly?"
+            }
+          ]
+        },
+        {
+          "id": "city-life",
+          "title": "City life",
+          "questions": [
+            { "id": "p3-building-citylife-1", "text": "What makes a city pleasant to live in?" },
+            {
+              "id": "p3-building-citylife-2",
+              "text": "Why are housing prices so high in big cities?"
+            },
+            {
+              "id": "p3-building-citylife-3",
+              "text": "Should more public money be spent on parks and green spaces?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "helped-someone",
+      "topic": "Helping others",
+      "title": "Describe a time you helped someone.",
+      "points": ["who you helped", "what the situation was", "what you did"],
+      "explain": "and explain how you felt afterwards.",
+      "explainShort": "and explain how you felt afterwards",
+      "roundOff": [
+        { "id": "p2-helped-someone-r1", "text": "Do you often help people you don't know?" }
+      ],
+      "part3": [
+        {
+          "id": "volunteering",
+          "title": "Volunteering",
+          "questions": [
+            { "id": "p3-helped-volunteering-1", "text": "Why do some people choose to volunteer?" },
+            {
+              "id": "p3-helped-volunteering-2",
+              "text": "Should volunteering be part of the school curriculum?"
+            },
+            {
+              "id": "p3-helped-volunteering-3",
+              "text": "Can charities ever replace the work of governments?"
+            }
+          ]
+        },
+        {
+          "id": "community",
+          "title": "Community",
+          "questions": [
+            {
+              "id": "p3-helped-community-1",
+              "text": "Do neighbours help each other less than they used to?"
+            },
+            {
+              "id": "p3-helped-community-2",
+              "text": "How can a community support its elderly members?"
+            },
+            {
+              "id": "p3-helped-community-3",
+              "text": "Is it easier to feel part of a community in a village or in a city?"
+            },
+            {
+              "id": "p3-helped-community-4",
+              "text": "How has social media affected the sense of community?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "habit",
+      "topic": "Habits and health",
+      "title": "Describe a habit you would like to change.",
+      "points": ["what the habit is", "when it started", "how it affects you"],
+      "explain": "and explain why you want to change it.",
+      "explainShort": "and explain why you want to change it",
+      "roundOff": [{ "id": "p2-habit-r1", "text": "Have you tried to change it before?" }],
+      "part3": [
+        {
+          "id": "healthy-living",
+          "title": "Healthy living",
+          "questions": [
+            {
+              "id": "p3-habit-health-1",
+              "text": "Why is it so hard for people to keep healthy habits?"
+            },
+            { "id": "p3-habit-health-2", "text": "Should unhealthy food be taxed more heavily?" },
+            {
+              "id": "p3-habit-health-3",
+              "text": "Who is more responsible for public health: individuals or the government?"
+            }
+          ]
+        },
+        {
+          "id": "screen-time",
+          "title": "Screen time",
+          "questions": [
+            {
+              "id": "p3-habit-screen-1",
+              "text": "Do people spend too much time looking at screens?"
+            },
+            {
+              "id": "p3-habit-screen-2",
+              "text": "How should parents limit children's screen time?"
+            },
+            {
+              "id": "p3-habit-screen-3",
+              "text": "Can technology also help people build good habits?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "technology-item",
+      "topic": "Technology",
+      "title": "Describe a piece of technology you find hard to live without.",
+      "points": ["what it is", "how long you have had it", "what you use it for"],
+      "explain": "and explain why it is so important to you.",
+      "explainShort": "and explain why it matters to you",
+      "roundOff": [
+        {
+          "id": "p2-technology-item-r1",
+          "text": "Do your family members use it as much as you do?"
+        }
+      ],
+      "part3": [
+        {
+          "id": "tech-society",
+          "title": "Technology and society",
+          "questions": [
+            {
+              "id": "p3-techitem-society-1",
+              "text": "Has technology made people's lives less stressful or more stressful?"
+            },
+            {
+              "id": "p3-techitem-society-2",
+              "text": "Why are older people sometimes slower to adopt new technology?"
+            },
+            {
+              "id": "p3-techitem-society-3",
+              "text": "Should there be stricter rules on how companies use personal data?"
+            }
+          ]
+        },
+        {
+          "id": "tech-work",
+          "title": "Technology at work",
+          "questions": [
+            {
+              "id": "p3-techitem-work-1",
+              "text": "Which jobs do you think will disappear because of technology?"
+            },
+            {
+              "id": "p3-techitem-work-2",
+              "text": "Does technology make communication at work better or worse?"
+            },
+            {
+              "id": "p3-techitem-work-3",
+              "text": "Is it fair to expect employees to answer messages outside working hours?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outdoor-activity",
+      "topic": "Nature and the outdoors",
+      "title": "Describe an outdoor activity you enjoy.",
+      "points": ["what the activity is", "where you do it", "who you do it with"],
+      "explain": "and explain why you enjoy it.",
+      "explainShort": "and explain why you enjoy it",
+      "roundOff": [
+        { "id": "p2-outdoor-activity-r1", "text": "Did you do this activity as a child?" }
+      ],
+      "part3": [
+        {
+          "id": "nature",
+          "title": "Spending time in nature",
+          "questions": [
+            {
+              "id": "p3-outdoor-nature-1",
+              "text": "Why do people who live in cities often feel the need to get into nature?"
+            },
+            {
+              "id": "p3-outdoor-nature-2",
+              "text": "Do children spend enough time outdoors nowadays?"
+            },
+            {
+              "id": "p3-outdoor-nature-3",
+              "text": "How can people be encouraged to protect natural areas?"
+            }
+          ]
+        },
+        {
+          "id": "leisure",
+          "title": "Leisure time",
+          "questions": [
+            {
+              "id": "p3-outdoor-leisure-1",
+              "text": "Do people have more free time now than in the past?"
+            },
+            {
+              "id": "p3-outdoor-leisure-2",
+              "text": "Should employers encourage staff to take part in sports or outdoor activities?"
+            },
+            {
+              "id": "p3-outdoor-leisure-3",
+              "text": "Why are some leisure activities becoming very expensive?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "advice-received",
+      "topic": "Communication",
+      "title": "Describe a piece of good advice someone gave you.",
+      "points": ["who gave you the advice", "what the advice was", "when you received it"],
+      "explain": "and explain how it helped you.",
+      "explainShort": "and explain how it helped you",
+      "roundOff": [
+        { "id": "p2-advice-received-r1", "text": "Have you passed this advice on to anyone else?" }
+      ],
+      "part3": [
+        {
+          "id": "generations",
+          "title": "Different generations",
+          "questions": [
+            {
+              "id": "p3-advice-generations-1",
+              "text": "What can young people learn from older generations?"
+            },
+            {
+              "id": "p3-advice-generations-2",
+              "text": "Why do teenagers sometimes ignore advice from their parents?"
+            },
+            {
+              "id": "p3-advice-generations-3",
+              "text": "Is the gap between generations growing wider?"
+            }
+          ]
+        },
+        {
+          "id": "experts",
+          "title": "Experts and opinions",
+          "questions": [
+            {
+              "id": "p3-advice-experts-1",
+              "text": "Why do people sometimes trust online influencers more than experts?"
+            },
+            {
+              "id": "p3-advice-experts-2",
+              "text": "Should professional advice, such as from lawyers, be cheaper?"
+            },
+            {
+              "id": "p3-advice-experts-3",
+              "text": "How can people tell whether advice is trustworthy?"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "future-goal",
+      "topic": "Ambitions and the future",
+      "title": "Describe a goal you hope to achieve in the future.",
+      "points": ["what the goal is", "when you set it", "what you are doing to reach it"],
+      "explain": "and explain why this goal matters to you.",
+      "explainShort": "and explain why it matters to you",
+      "roundOff": [
+        { "id": "p2-future-goal-r1", "text": "Do you share your goals with other people?" }
+      ],
+      "part3": [
+        {
+          "id": "ambition",
+          "title": "Ambition",
+          "questions": [
+            { "id": "p3-goal-ambition-1", "text": "Is it good for children to be very ambitious?" },
+            {
+              "id": "p3-goal-ambition-2",
+              "text": "Why do some people lose their motivation as they get older?"
+            },
+            {
+              "id": "p3-goal-ambition-3",
+              "text": "Does society put too much pressure on young people to succeed?"
+            }
+          ]
+        },
+        {
+          "id": "planning",
+          "title": "Planning ahead",
+          "questions": [
+            {
+              "id": "p3-goal-planning-1",
+              "text": "Is it better to plan your life carefully or to stay flexible?"
+            },
+            {
+              "id": "p3-goal-planning-2",
+              "text": "Why do many people find it hard to save money for the future?"
+            },
+            {
+              "id": "p3-goal-planning-3",
+              "text": "How will people's career paths change over the next twenty years?"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

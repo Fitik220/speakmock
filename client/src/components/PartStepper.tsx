@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { useSession } from '../engine/session';
 import { CheckIcon } from './icons';
 import s from './PartStepper.module.css';
 
@@ -9,13 +10,16 @@ const PARTS = [
 ] as const;
 
 export function PartStepper({ current }: { current: 1 | 2 | 3 }) {
+  // Single-part modes: earlier parts were skipped, not done.
+  const single = useSession((st) => !!st.state && st.state.mode !== 'full');
+  const isDone = (n: number) => n < current && !single;
   return (
     <>
       <nav aria-label="Test progress" className={s.nav}>
         {PARTS.map((p, i) => (
           <Fragment key={p.n}>
             {i > 0 && <span className={s.line} />}
-            {p.n < current ? (
+            {isDone(p.n) ? (
               <span className={`${s.step} ${s.done}`}>
                 <CheckIcon />
                 Part {p.n}
@@ -38,7 +42,7 @@ export function PartStepper({ current }: { current: 1 | 2 | 3 }) {
           <Fragment key={p.n}>
             {i > 0 && <span aria-hidden="true">·</span>}
             <span
-              className={`${s.cNum} ${p.n === current ? s.cCurrent : p.n < current ? s.cDone : ''}`}
+              className={`${s.cNum} ${p.n === current ? s.cCurrent : isDone(p.n) ? s.cDone : ''}`}
               aria-current={p.n === current ? 'step' : undefined}
             >
               {p.n}

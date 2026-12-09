@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { TEST_RECORDING_MS } from '../audio/constants';
-import { useMic } from '../audio/micManager';
+import { acquireMic, useMic } from '../audio/micManager';
 import { useElapsed } from '../audio/useLevel';
 import { useRecorder, type RecordingResult } from '../audio/useRecorder';
 import { formatTime } from '../engine/format';
@@ -10,7 +10,7 @@ import s from './MicTest.module.css';
 const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
 
 /** "Record 5-second test" → play it back. Used on Start and in Settings. */
-export function MicTest() {
+export function MicTest({ onRecord }: { onRecord?: () => void } = {}) {
   const requesting = useMic((st) => st.requesting);
   // Only this button's own permission request changes its label.
   const [asking, setAsking] = useState(false);
@@ -30,8 +30,9 @@ export function MicTest() {
   };
   useEffect(() => cleanup, []);
 
-  // Fixed-length recording.
+  // Fixed-length recording. The mic stays open while it runs.
   const { recording, stop } = rec;
+  useEffect(() => (recording ? acquireMic() : undefined), [recording]);
   useEffect(() => {
     if (!recording) return;
     const id = window.setTimeout(() => {
@@ -43,6 +44,7 @@ export function MicTest() {
   const record = async () => {
     cleanup();
     setResult(null);
+    onRecord?.();
     setAsking(!useMic.getState().stream);
     await rec.start();
     setAsking(false);

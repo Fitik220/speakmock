@@ -3,23 +3,37 @@ import { PartStepper } from '../components/PartStepper';
 import { CueCard } from '../components/CueCard';
 import { NotesBox } from '../components/NotesBox';
 import { Waveform } from '../components/Waveform';
-import { ButtonLink } from '../components/Button';
-import { mockCueCard, mockPart2 as m } from '../data/mock';
+import { Button } from '../components/Button';
+import { NoInputWarning } from '../components/NoInputWarning';
+import { WAVE_LONG_TURN } from '../data/waves';
 import { formatTime } from '../engine/format';
-import { useTestStore } from '../engine/testStore';
-import { MicBlockedScreen } from '../components/MicBlockedScreen';
-import { useMicrophone } from '../audio/useMicrophone';
+import { TIMING } from '../engine/machine';
+import { test, useSession } from '../engine/session';
+import { answerElapsedMs, examinerText } from '../engine/selectors';
+import { useTestHotkeys } from '../engine/useTestHotkeys';
+import { InterviewScreen } from './Interview';
 import s from './Part2.module.css';
 
 export default function Part2Speak() {
-  const notes = useTestStore((st) => st.notes);
-  // Live waveform only — the timed recording itself is the test engine (Stage 3).
-  const mic = useMicrophone({ active: true });
-  const pct = Math.round((m.speakElapsed / m.speakTotal) * 100);
+  const stage = useSession((st) => st.state?.stage);
+  return stage === 'p2roundoff' ? <InterviewScreen part={2} /> : <LongTurn />;
+}
 
-  if (mic.permission === 'denied' || mic.permission === 'unsupported') {
-    return <MicBlockedScreen part={2} reason={mic.permission} />;
-  }
+function LongTurn() {
+  const state = useSession((st) => st.state)!;
+  const noInput = useSession((st) => st.noInput);
+  const t = state.turn;
+  const recording = t.type === 'answering';
+  const fallback = t.type === 'examiner' && t.fallback;
+  const total = TIMING.P2_SPEAK_MS / 1000;
+  const elapsed = answerElapsedMs(state) / 1000;
+  const pct = Math.min(100, Math.round((elapsed / total) * 100));
+
+  useTestHotkeys({
+    onSpace: () => {
+      if (recording && !state.paused) test.stopAnswer('user');
+    },
+  });
 
   return (
     <div className="page">
@@ -29,21 +43,23 @@ export default function Part2Speak() {
 
       <main className={s.main}>
         <section className={s.sideCol}>
-          <CueCard card={mockCueCard} variant="compact" />
-          <NotesBox mode="read" value={notes} />
+          <CueCard card={state.plan.card} variant="compact" />
+          <NotesBox mode="read" value={state.notes} />
         </section>
 
         <section className={s.speakPanel}>
-          <div className={s.recBadge} role="status">
+          <div className={`${s.recBadge} ${recording ? '' : s.recIdle}`} role="status">
             <span className={s.recDot} />
-            Recording
+            {state.paused ? 'Paused' : recording ? 'Recording' : 'Get ready…'}
           </div>
           <div className={s.clock}>
             <span className={s.bigTime} role="timer">
-              {formatTime(m.speakElapsed)}
+              {formatTime(elapsed)}
             </span>
             <span className={s.clockSub}>
-              of {formatTime(m.speakTotal)} — keep talking until the examiner stops you
+              {recording
+                ? `of ${formatTime(total)} — keep talking until the examiner stops you`
+                : (examinerText(state) ?? '')}
             </span>
           </div>
           <div className={s.progress}>
@@ -52,8 +68,8 @@ export default function Part2Speak() {
               role="progressbar"
               aria-label="Speaking time"
               aria-valuemin={0}
-              aria-valuemax={m.speakTotal}
-              aria-valuenow={m.speakElapsed}
+              aria-valuemax={total}
+              aria-valuenow={Math.round(elapsed)}
             >
               <div className={s.fill} style={{ width: `${pct}%` }} />
             </div>
@@ -63,11 +79,27 @@ export default function Part2Speak() {
               <span>2:00</span>
             </div>
           </div>
-          <Waveform heights={m.wave} boxHeight={48} live />
-          <ButtonLink to="/part3" variant="dark" size="lg" className={s.finish}>
-            <span className={s.stopSquare} />
-            Finish answer
-          </ButtonLink>
+          {recording && noInput ? (
+            <NoInputWarning />
+          ) : (
+            <Waveform heights={WAVE_LONG_TURN} boxHeight={48} live={recording} />
+          )}
+          {fallback ? (
+            <Button variant="dark" size="lg" className={s.finish} onClick={() => test.continue()}>
+              Continue
+            </Button>
+          ) : (
+            <Button
+              variant="dark"
+              size="lg"
+              className={s.finish}
+              disabled={!recording || state.paused}
+              onClick={() => test.stopAnswer('user')}
+            >
+              <span className={s.stopSquare} />
+              Finish answer
+            </Button>
+          )}
         </section>
       </main>
     </div>
