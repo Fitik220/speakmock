@@ -7,11 +7,19 @@ import { ButtonLink } from '../components/Button';
 import { mockCueCard, mockPart2 as m } from '../data/mock';
 import { formatTime } from '../engine/format';
 import { useTestStore } from '../engine/testStore';
+import { MicBlockedScreen } from '../components/MicBlockedScreen';
+import { useMicrophone } from '../audio/useMicrophone';
 import s from './Part2.module.css';
 
 export default function Part2Speak() {
   const notes = useTestStore((st) => st.notes);
+  // Live waveform only — the timed recording itself is the test engine (Stage 3).
+  const mic = useMicrophone({ active: true });
   const pct = Math.round((m.speakElapsed / m.speakTotal) * 100);
+
+  if (mic.permission === 'denied' || mic.permission === 'unsupported') {
+    return <MicBlockedScreen part={2} reason={mic.permission} />;
+  }
 
   return (
     <div className="page">
@@ -55,7 +63,7 @@ export default function Part2Speak() {
               <span>2:00</span>
             </div>
           </div>
-          <Waveform heights={m.wave} boxHeight={48} />
+          <Waveform heights={m.wave} boxHeight={48} live />
           <ButtonLink to="/part3" variant="dark" size="lg" className={s.finish}>
             <span className={s.stopSquare} />
             Finish answer

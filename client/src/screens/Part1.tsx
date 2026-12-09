@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Header, TestHeaderActions } from '../components/Header';
 import { PartStepper } from '../components/PartStepper';
@@ -8,11 +7,23 @@ import { MicButton } from '../components/MicButton';
 import { Waveform } from '../components/Waveform';
 import { ProgressDots } from '../components/ProgressDots';
 import { mockPart1 as m } from '../data/mock';
+import { MicBlockedScreen } from '../components/MicBlockedScreen';
+import { NoInputWarning } from '../components/NoInputWarning';
+import { useMicrophone } from '../audio/useMicrophone';
+import { useAnswerRecording } from '../audio/useAnswerRecording';
+import { useElapsed } from '../audio/useLevel';
+import { formatTime } from '../engine/format';
 import s from './Interview.module.css';
 
 export default function Part1() {
-  // Design shows the recording state by default.
-  const [recording, setRecording] = useState(true);
+  const mic = useMicrophone({ active: true });
+  const answer = useAnswerRecording();
+  const elapsed = useElapsed(answer.startedAt);
+  const recording = answer.recording;
+
+  if (mic.permission === 'denied' || mic.permission === 'unsupported') {
+    return <MicBlockedScreen part={1} reason={mic.permission} />;
+  }
 
   return (
     <div className="page">
@@ -35,11 +46,13 @@ export default function Part1() {
 
         <MicButton
           recording={recording}
-          onToggle={() => setRecording((r) => !r)}
-          elapsed={m.answerElapsed}
+          onToggle={answer.toggle}
+          elapsed={formatTime(elapsed / 1000)}
           above={
-            recording ? (
-              <Waveform heights={m.wave} boxHeight={44} />
+            recording && answer.noInput ? (
+              <NoInputWarning />
+            ) : recording ? (
+              <Waveform heights={m.wave} boxHeight={44} live />
             ) : (
               <div className={s.waveSlot} />
             )

@@ -127,3 +127,83 @@ export const GearIcon = ({ size = 20, color = '#5D6069' }: P) => (
     <circle cx="12" cy="12" r="3" />
   </svg>
 );
+
+export const CloseIcon = ({ size = 20, color = '#5D6069' }: P) => (
+  <svg
+    aria-hidden="true"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M18 6L6 18" />
+    <path d="M6 6l12 12" />
+  </svg>
+);
+
+export const MicOffIcon = ({ size = 18, color = '#B42318' }: P) => (
+  <svg
+    aria-hidden="true"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M3 3l18 18" />
+    <path d="M9 9v2a3 3 0 0 0 5.1 2.1" />
+    <path d="M15 9.3V6a3 3 0 0 0-5.7-1.3" />
+    <path d="M5 11a7 7 0 0 0 11.5 5.4" />
+    <path d="M18.9 13A7 7 0 0 0 19 11" />
+    <path d="M12 18v3" />
+  </svg>
+);
+
+export const InfoIcon = ({ size = 18, color = '#5D6069' }: P) => (
+  <svg
+    aria-hidden="true"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth="2.2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5" />
+    <path d="M12 8h.01" />
+  </svg>
+);
+
+export const LockIcon = ({ size = 18, color = '#B42318' }: P) => (
+  <svg
+    aria-hidden="true"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke={color}
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <rect x="5" y="11" width="14" height="10" rx="2" />
+    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+  </svg>
+);
+
+export const PauseIcon = ({ size = 14, color = '#15171C' }: P) => (
+  <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill={color}>
+    <rect x="6" y="4.5" width="4" height="15" rx="1" />
+    <rect x="14" y="4.5" width="4" height="15" rx="1" />
+  </svg>
+);

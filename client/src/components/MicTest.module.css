@@ -1,0 +1,71 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-border-input);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn:hover:not(:disabled) {
+  background: var(--c-bg);
+}
+.btn:disabled {
+  color: var(--c-text-2);
+  cursor: not-allowed;
+}
+.rec {
+  border-color: var(--c-rec-light);
+  background: var(--c-rec-light);
+  color: var(--c-rec-text);
+}
+.rec:hover:not(:disabled) {
+  background: var(--c-rec-light);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--c-rec);
+}
+.link {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-accent);
+  background: none;
+  border: none;
+  padding: 0 4px;
+  min-height: 44px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.link:hover {
+  color: var(--c-accent-hover);
+}
+.meta {
+  font-size: 12px;
+  color: var(--c-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.error {
+  font-size: 13px;
+  color: var(--c-rec-text);
+}

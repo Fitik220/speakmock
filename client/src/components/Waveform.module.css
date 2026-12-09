@@ -8,3 +8,6 @@
   border-radius: 2px;
   background: var(--c-rec);
 }
+.bar {
+  transition: height 70ms linear;
+}

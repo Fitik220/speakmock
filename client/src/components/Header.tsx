@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { GearIcon, MicIcon } from './icons';
+import { MicIcon } from './icons';
+import { SettingsButton } from './SettingsButton';
 import s from './Header.module.css';
 
 interface HeaderProps {
@@ -32,10 +33,7 @@ export function TestHeaderActions({ timer }: { timer?: ReactNode }) {
   return (
     <div className={s.right}>
       {timer}
-      {/* SettingsModal arrives in Stage 2 — button is a no-op for now. */}
-      <button type="button" className={s.gear} aria-label="Settings" title="Settings">
-        <GearIcon />
-      </button>
+      <SettingsButton />
       <Link to="/" className={s.exit}>
         Exit
       </Link>

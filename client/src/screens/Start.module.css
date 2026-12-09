@@ -222,3 +222,15 @@
     display: none;
   }
 }
+.headRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.waiting {
+  color: var(--c-text-2);
+}
+.select:disabled {
+  color: var(--c-text-2);
+  background: var(--c-bg);
+}

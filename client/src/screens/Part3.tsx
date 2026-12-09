@@ -1,16 +1,28 @@
-import { useState } from 'react';
 import { Header, TestHeaderActions } from '../components/Header';
 import { PartStepper } from '../components/PartStepper';
 import { TimerPill } from '../components/TimerPill';
 import { ExaminerBar } from '../components/ExaminerBar';
 import { MicButton } from '../components/MicButton';
 import { ButtonLink } from '../components/Button';
-import { mockPart3 as m } from '../data/mock';
+import { Waveform } from '../components/Waveform';
+import { mockPart1, mockPart3 as m } from '../data/mock';
+import { MicBlockedScreen } from '../components/MicBlockedScreen';
+import { NoInputWarning } from '../components/NoInputWarning';
+import { useMicrophone } from '../audio/useMicrophone';
+import { useAnswerRecording } from '../audio/useAnswerRecording';
+import { useElapsed } from '../audio/useLevel';
+import { formatTime } from '../engine/format';
 import s from './Interview.module.css';
 
 export default function Part3() {
-  // Design shows the idle state by default.
-  const [recording, setRecording] = useState(false);
+  const mic = useMicrophone({ active: true });
+  const answer = useAnswerRecording();
+  const elapsed = useElapsed(answer.startedAt);
+  const recording = answer.recording;
+
+  if (mic.permission === 'denied' || mic.permission === 'unsupported') {
+    return <MicBlockedScreen part={3} reason={mic.permission} />;
+  }
 
   return (
     <div className="page">
@@ -34,9 +46,18 @@ export default function Part3() {
 
         <MicButton
           recording={recording}
-          onToggle={() => setRecording((r) => !r)}
-          elapsed={m.answerElapsed}
+          onToggle={answer.toggle}
+          elapsed={formatTime(elapsed / 1000)}
           gap={16}
+          above={
+            recording ? (
+              answer.noInput ? (
+                <NoInputWarning />
+              ) : (
+                <Waveform heights={mockPart1.wave} boxHeight={44} live />
+              )
+            ) : undefined
+          }
         />
       </main>
 

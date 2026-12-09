@@ -1,8 +1,17 @@
 import type { TestMode } from '@shared/index';
 import { Header } from '../components/Header';
 import { ButtonLink } from '../components/Button';
-import { ArrowRightIcon, CheckCircleIcon } from '../components/icons';
-import { mockMicActiveBars, mockMicLevels } from '../data/mock';
+import { useState } from 'react';
+import { ArrowRightIcon, CheckCircleIcon, InfoIcon } from '../components/icons';
+import { LevelMeter } from '../components/LevelMeter';
+import { MicBlocked } from '../components/MicBlocked';
+import { MicTest } from '../components/MicTest';
+import { SettingsButton } from '../components/SettingsButton';
+import { Button } from '../components/Button';
+import { useAudioContextState } from '../audio/audioContext';
+import { useRecentSound } from '../audio/useLevel';
+import { useMicrophone } from '../audio/useMicrophone';
+import { DEFAULT_DEVICE_ID } from '../store/settings';
 import { useTestStore } from '../engine/testStore';
 import s from './Start.module.css';
 
@@ -24,10 +33,33 @@ export default function Start() {
   const setMode = useTestStore((st) => st.setMode);
   const startTo = MODES.find((m) => m.id === mode)?.to ?? '/part1';
 
+  // Hold the mic only once permission exists (or the user asked) — no prompt on page load.
+  const [asked, setAsked] = useState(false);
+  const permission = useMicrophone({ active: false }).permission;
+  const mic = useMicrophone({ active: permission === 'granted' || asked });
+  const live = mic.status === 'live';
+  const heard = useRecentSound(live);
+  const ctxState = useAudioContextState((st) => st.state);
+  const blocked = mic.permission === 'denied' || mic.permission === 'unsupported';
+
+  const statusText =
+    mic.status === 'opening'
+      ? 'Waiting for microphone access…'
+      : mic.error
+        ? mic.error
+        : !live
+          ? 'Allow microphone access to check it'
+          : ctxState === 'suspended'
+            ? 'Click anywhere to start the level check'
+            : 'Say something to test your microphone';
+
   return (
     <div className="page">
       <Header roomy>
-        <span className={s.tagline}>IELTS Speaking · Academic &amp; General</span>
+        <div className={s.headRight}>
+          <span className={s.tagline}>IELTS Speaking · Academic &amp; General</span>
+          <SettingsButton />
+        </div>
       </Header>
 
       <main className={s.main}>
@@ -88,26 +120,52 @@ export default function Start() {
             <h2 className={s.h2}>Microphone check</h2>
             <p className={s.asideText}>Say “Hello, my name is…” and watch the level move.</p>
           </div>
-          {/* Static level — real AnalyserNode meter in Stage 2. */}
-          <div className={s.meter} aria-hidden="true">
-            {mockMicLevels.map((h, i) => (
-              <span
-                key={i}
-                className={`${s.meterBar} ${i < mockMicActiveBars ? s.meterOn : ''}`}
-                style={{ height: h }}
-              />
-            ))}
-          </div>
-          <div className={s.ok} role="status">
-            <CheckCircleIcon />
-            Microphone is working
-          </div>
-          <label className={s.device}>
-            Input device
-            <select className={s.select}>
-              <option>Default — Built-in microphone</option>
-            </select>
-          </label>
+          {blocked ? (
+            <MicBlocked reason={mic.permission as 'denied' | 'unsupported'} variant="panel" />
+          ) : (
+            <>
+              <LevelMeter live={live} />
+              {heard ? (
+                <div className={s.ok} role="status">
+                  <CheckCircleIcon />
+                  Microphone is working
+                </div>
+              ) : (
+                <div className={`${s.ok} ${s.waiting}`} role="status">
+                  <InfoIcon />
+                  {statusText}
+                </div>
+              )}
+              {!live && mic.status !== 'opening' && (
+                <Button
+                  variant="secondary"
+                  block
+                  onClick={() => (asked ? mic.retry() : setAsked(true))}
+                >
+                  Allow microphone
+                </Button>
+              )}
+              <label className={s.device}>
+                Input device
+                <select
+                  className={s.select}
+                  value={mic.selectedDeviceId}
+                  disabled={!mic.devices.length}
+                  onChange={(e) => mic.selectDevice(e.target.value)}
+                >
+                  <option value={DEFAULT_DEVICE_ID}>
+                    {mic.defaultLabel ? `Default — ${mic.defaultLabel}` : 'Default microphone'}
+                  </option>
+                  {mic.devices.map((d) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {(live || mic.status === 'opening' || mic.permission === 'granted') && <MicTest />}
+            </>
+          )}
           <ButtonLink to={startTo} size="xl" block>
             Start test
             <ArrowRightIcon />

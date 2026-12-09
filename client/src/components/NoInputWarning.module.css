@@ -1,0 +1,12 @@
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  background: var(--c-rec-light);
+  color: var(--c-rec-text);
+  font-size: 14px;
+  font-weight: 600;
+}

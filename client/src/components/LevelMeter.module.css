@@ -1,0 +1,16 @@
+.meter {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 56px;
+  padding: 12px 16px;
+  background: var(--c-bg);
+  border-radius: 12px;
+}
+.bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--c-border-input);
+  transition: height 70ms linear;
+}

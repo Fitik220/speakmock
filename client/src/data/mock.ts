@@ -12,7 +12,6 @@ export const mockPart1 = {
   overallTotal: 10,
   partElapsed: '2:41',
   partTotal: '5:00',
-  answerElapsed: '0:14',
   wave: [
     10, 18, 28, 16, 34, 24, 12, 30, 40, 22, 14, 26, 36, 20, 10, 18, 30, 38, 24, 12, 20, 32, 16, 26,
     36, 18, 10, 22, 30, 14, 8, 12,
@@ -51,13 +50,7 @@ export const mockPart3 = {
     'Why do you think some people prefer to travel abroad rather than in their own country?',
   partElapsed: '1:58',
   partTotal: '5:00',
-  answerElapsed: '0:06',
 };
-
-export const mockMicLevels = [
-  8, 14, 22, 30, 18, 26, 32, 20, 12, 24, 30, 16, 10, 18, 26, 14, 8, 6, 6, 6, 6, 6, 6, 6,
-];
-export const mockMicActiveBars = 17;
 
 // Results — criteria are whole bands (design showed 6.5/6.0/6.5/7.0; ROADMAP requires integers).
 export const mockCriteria: { name: string; score: CriterionBand; note: string }[] = [
