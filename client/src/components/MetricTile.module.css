@@ -1,0 +1,19 @@
+.tile {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.label,
+.hint {
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+.value {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 600;
+}

@@ -1,0 +1,10 @@
+.wave {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.bar {
+  width: 4px;
+  border-radius: 2px;
+  background: var(--c-rec);
+}

@@ -1,0 +1,56 @@
+/* edit — Part 2 preparation */
+.label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  flex: 1;
+}
+.sub {
+  font-weight: 400;
+  color: var(--c-text-2);
+}
+.textarea {
+  flex: 1;
+  min-height: 140px;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.5;
+  padding: 16px;
+  border: 1px solid var(--c-border-input);
+  border-radius: var(--r-card-sm);
+  background: var(--c-surface);
+  color: var(--c-text);
+  resize: vertical;
+}
+.textarea:focus-visible {
+  border-color: var(--c-accent);
+}
+
+/* read — Part 2 speaking */
+.read {
+  background: var(--c-notes-bg);
+  border: 1px solid var(--c-notes-border);
+  border-radius: var(--r-card);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.readLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-notes-label);
+}
+.readText {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+.empty {
+  color: var(--c-text-2);
+}

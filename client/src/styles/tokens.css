@@ -1,0 +1,59 @@
+/* Design tokens — from the approved design (ROADMAP.md › Дизайн-токены) */
+:root {
+  /* Surfaces */
+  --c-bg: #f6f6f3;
+  --c-surface: #ffffff;
+  --c-border: #e3e3de;
+  --c-border-input: #d5d5cf;
+  --c-tabs-bg: #eaeae5;
+
+  /* Text */
+  --c-text: #15171c;
+  --c-text-2: #5d6069;
+  --c-text-3: #3a3d45;
+  --c-text-body: #2a2d34;
+  --c-text-muted: #4a4d55;
+
+  /* Accent */
+  --c-accent: #2448d8;
+  --c-accent-hover: #1a36a8;
+  --c-accent-light: #e9edfc;
+  --c-accent-soft: #9db0f0;
+  --c-accent-tint: #eef2fd;
+  --c-accent-ink: #22305c;
+
+  /* Recording */
+  --c-rec: #d92d20;
+  --c-rec-light: #fdecea;
+  --c-rec-text: #b42318;
+
+  /* Status */
+  --c-success: #177245;
+  --c-notes-bg: #fffbeb;
+  --c-notes-border: #f1e3b0;
+  --c-notes-label: #7a5b00;
+
+  /* Dark score card */
+  --c-dark-muted: #c9ccd4;
+  --c-scale-mid: #8a93a8;
+
+  /* Transcript highlights */
+  --c-hl-grammar: #fde2df;
+  --c-hl-lexis: #fff0c2;
+  --c-hl-filler: #e4e4e0;
+
+  /* Typography */
+  --font-body: Inter, system-ui, sans-serif;
+  --font-display: 'Space Grotesk', sans-serif;
+
+  /* Radii */
+  --r-btn: 10px;
+  --r-btn-lg: 12px;
+  --r-card-sm: 14px;
+  --r-card: 18px;
+  --r-card-lg: 20px;
+  --r-card-xl: 22px;
+  --r-pill: 999px;
+
+  --focus-ring: 0 0 0 3px rgba(36, 72, 216, 0.35);
+}

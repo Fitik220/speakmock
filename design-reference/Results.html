@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Results — Speaking Mock</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#1A36A8}
+</style>
+</helmet>
+<div style="min-height: 1500px; background: #F6F6F3; font-family: Inter, system-ui, sans-serif; color: #15171C; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 14px 40px; background: #FFFFFF; border-bottom: 1px solid #E3E3DE">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 34px; height: 34px; border-radius: 9px; background: #2448D8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg>
+</div>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 19px">SpeakMock</span>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<button style="font: inherit; font-size: 14px; font-weight: 600; height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid #D5D5CF; background: #FFFFFF; color: #15171C; cursor: pointer">Download report</button>
+<a href="Main.dc.html" style="display: flex; align-items: center; height: 44px; padding: 0 18px; border-radius: 10px; background: #2448D8; color: #FFFFFF; text-decoration: none; font-size: 14px; font-weight: 600; box-sizing: border-box">Retake test</a>
+</div>
+</header>
+
+<main style="max-width: 1200px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 40px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #2448D8">Test complete · 13 min 42 s</span>
+<h1 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 40px; font-weight: 700">Your Speaking results</h1>
+</div>
+
+<section style="display: flex; flex-wrap: wrap; gap: 20px">
+<div style="flex: 1 1 300px; min-width: 0; background: #15171C; color: #FFFFFF; border-radius: 22px; padding: 32px; display: flex; flex-direction: column; justify-content: space-between; gap: 24px; box-sizing: border-box">
+<span style="font-size: 14px; font-weight: 500; color: #C9CCD4">Estimated overall band</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 112px; line-height: 0.9; font-weight: 700">6.5</span>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; gap: 4px">
+<sc-for list="{{bandScale}}" as="s" hint-placeholder-count="9">
+<span style="{{s.style}}"></span>
+</sc-for>
+</div>
+<span style="font-size: 13px; line-height: 1.5; color: #C9CCD4">Average of the four criteria, rounded to the nearest 0.5. An AI estimate — not an official IELTS score.</span>
+</div>
+</div>
+
+<div style="flex: 999 1 560px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{criteria}}" as="c" hint-placeholder-count="4">
+<div style="background: #FFFFFF; border: 1px solid #E3E3DE; border-radius: 18px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 12px">
+<span style="font-size: 15px; font-weight: 600">{{c.name}}</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700">{{c.score}}</span>
+</div>
+<div style="height: 8px; border-radius: 4px; background: #E9EDFC; overflow: hidden"><div style="{{c.barStyle}}"></div></div>
+<span style="font-size: 14px; line-height: 1.5; color: #4A4D55">{{c.note}}</span>
+</div>
+</sc-for>
+</div>
+</section>
+
+<section style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+<sc-for list="{{metrics}}" as="m" hint-placeholder-count="4">
+<div style="background: #FFFFFF; border: 1px solid #E3E3DE; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: #5D6069">{{m.label}}</span>
+<span style="font-family: 'Space Grotesk', sans-serif; font-size: 28px; font-weight: 600">{{m.value}}</span>
+<span style="font-size: 13px; color: #5D6069">{{m.hint}}</span>
+</div>
+</sc-for>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px">
+<h2 style="margin: 0; font-family: 'Space Grotesk', sans-serif; font-size: 26px; font-weight: 600">Your answers</h2>
+<div role="tablist" style="display: flex; gap: 4px; padding: 4px; background: #EAEAE5; border-radius: 12px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button role="tab" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; gap: 16px; font-size: 13px; color: #4A4D55; flex-wrap: wrap">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 10px; border-radius: 2px; background: #FDE2DF"></span>Grammar mistake</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 10px; border-radius: 2px; background: #FFF0C2"></span>Weak word choice</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 14px; height: 10px; border-radius: 2px; background: #E4E4E0"></span>Filler / long pause</span>
+</div>
+<sc-for list="{{answers}}" as="a" hint-placeholder-count="2">
+<article style="background: #FFFFFF; border: 1px solid #E3E3DE; border-radius: 18px; padding: 26px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1">
+<span style="font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #5D6069">{{a.tag}}</span>
+<h3 style="margin: 0; font-size: 18px; font-weight: 600; line-height: 1.4">{{a.q}}</h3>
+</div>
+<button aria-label="Play your recording" style="display: flex; align-items: center; gap: 8px; font: inherit; font-size: 14px; font-weight: 500; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid #D5D5CF; background: #FFFFFF; color: #15171C; cursor: pointer">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="#15171C"><path d="M7 4.5v15l13-7.5z"></path></svg>{{a.len}}</button>
+</div>
+<p style="margin: 0; font-size: 16px; line-height: 1.75; color: #2A2D34">
+<sc-for list="{{a.parts}}" as="p" hint-placeholder-count="5"><span style="{{p.style}}">{{p.t}}</span></sc-for>
+</p>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 320px; min-width: 0; background: #F6F6F3; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600">Feedback</span>
+<span style="font-size: 14px; line-height: 1.55; color: #3A3D45">{{a.fb}}</span>
+</div>
+<div style="flex: 1 1 320px; min-width: 0; background: #EEF2FD; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; font-weight: 600; color: #1A36A8">Band 7+ version</span>
+<span style="font-size: 14px; line-height: 1.55; color: #22305C">{{a.better}}</span>
+</div>
+</div>
+</article>
+</sc-for>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 'p1' }; }
+  renderVals() {
+    const G = 'background: #FDE2DF; border-radius: 3px; padding: 1px 3px', W = 'background: #FFF0C2; border-radius: 3px; padding: 1px 3px', F = 'background: #E4E4E0; border-radius: 3px; padding: 1px 3px; color: #5D6069', N = '';
+    const data = {
+      p1: [
+        { tag: 'Part 1 · Hometown', q: 'What do you like most about your hometown?', len: '0:24',
+          parts: [{ t: 'I like that my hometown ', style: N }, { t: 'is very good', style: W }, { t: ' for living. ', style: N }, { t: 'Uhm…', style: F }, { t: ' People there ', style: N }, { t: 'is', style: G }, { t: ' very friendly and the food is cheap.', style: N }],
+          fb: '“People is” → “people are”. “Very good” is vague — name what makes it good.',
+          better: 'What I love most is how close-knit the community is — neighbours actually know each other, and the local food is both tasty and affordable.' },
+        { tag: 'Part 1 · Hometown', q: 'Has your hometown changed much in recent years?', len: '0:19',
+          parts: [{ t: 'Yes, it changed a lot. Now there ', style: N }, { t: 'is many', style: G }, { t: ' new buildings and ', style: N }, { t: 'big', style: W }, { t: ' roads.', style: N }],
+          fb: 'Use present perfect for change up to now: “it has changed”. “There are many”.',
+          better: 'Yes, dramatically. Over the last five years whole neighbourhoods have been rebuilt, and the roads have been widened to cope with traffic.' }
+      ],
+      p2: [
+        { tag: 'Part 2 · Long turn · 1:47 of 2:00', q: 'Describe a place you visited that you really liked.', len: '1:47',
+          parts: [{ t: 'I want to talk about Samarkand. I went there last spring with my family. ', style: N }, { t: 'Eh…', style: F }, { t: ' We ', style: N }, { t: 'have visited', style: G }, { t: ' Registan at night and it was ', style: N }, { t: 'very very beautiful', style: W }, { t: '…', style: N }],
+          fb: 'Good structure — you covered all four points. Past simple for a finished trip: “we visited”. Swap repeated “very” for stronger adjectives.',
+          better: 'We visited the Registan after dark, and honestly it was breathtaking — the tiled madrasas were lit up in gold and blue.' }
+      ],
+      p3: [
+        { tag: 'Part 3 · Travel and tourism', q: 'Why do you think some people prefer to travel abroad rather than in their own country?', len: '0:52',
+          parts: [{ t: 'I think people want to see new culture. ', style: N }, { t: 'Also', style: N }, { t: ' sometimes travel abroad is ', style: N }, { t: 'more cheap', style: G }, { t: ' than in own country. ', style: N }, { t: 'Hmm… …', style: F }],
+          fb: '“More cheap” → “cheaper”. Develop the idea with an example and a contrast to reach band 7.',
+          better: 'Partly it is curiosity about other cultures, but there is a practical side too: a package holiday to Turkey can actually be cheaper than a domestic trip, which surprises many people.' }
+      ]
+    };
+    const tabsDef = [{ id: 'p1', label: 'Part 1' }, { id: 'p2', label: 'Part 2' }, { id: 'p3', label: 'Part 3' }];
+    const tb = 'font: inherit; font-size: 14px; font-weight: 600; height: 40px; padding: 0 18px; border-radius: 9px; border: none; cursor: pointer; ';
+    const tabs = tabsDef.map((t) => ({ ...t, pick: () => this.setState({ tab: t.id }),
+      style: tb + (this.state.tab === t.id ? 'background: #FFFFFF; color: #15171C; box-shadow: 0 1px 2px rgba(0,0,0,0.08)' : 'background: transparent; color: #5D6069') }));
+    const crit = [
+      { name: 'Fluency & Coherence', score: 6.5, note: 'Speaks at length, but hesitates and repeats “and” to link ideas.' },
+      { name: 'Lexical Resource', score: 6.0, note: 'Enough vocabulary for familiar topics; relies on “very good”, “big”, “nice”.' },
+      { name: 'Grammatical Range & Accuracy', score: 6.5, note: 'Mix of simple and complex sentences; subject–verb agreement slips.' },
+      { name: 'Pronunciation', score: 7.0, note: 'Clear and easy to follow. Estimated from audio — least precise score.' }
+    ];
+    const criteria = crit.map((c) => ({ ...c, score: c.score.toFixed(1), barStyle: 'height: 100%; border-radius: 4px; background: #2448D8; width: ' + Math.round(c.score / 9 * 100) + '%' }));
+    const bandScale = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => ({ style: 'flex: 1; height: 8px; border-radius: 4px; background: ' + (n <= 6 ? '#FFFFFF' : n === 7 ? '#8A93A8' : '#3A3D45') }));
+    const metrics = [
+      { label: 'Total speaking time', value: '9:12', hint: 'Out of 13:42 test time' },
+      { label: 'Words per minute', value: '118', hint: 'Natural range ≈ 120–150' },
+      { label: 'Long pauses (2 s+)', value: '6', hint: 'Mostly in Part 3' },
+      { label: 'Filler words', value: '14', hint: '“uhm”, “eh”, “hmm”' }
+    ];
+    return { tabs, criteria, bandScale, metrics, answers: data[this.state.tab] };
+  }
+}
+</script>
+</body>
+</html>

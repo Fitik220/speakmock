@@ -1,0 +1,117 @@
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+.tag {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-text-2);
+}
+.q {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.play {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-border-input);
+  background: var(--c-surface);
+  color: var(--c-text);
+  cursor: pointer;
+}
+.play:hover {
+  background: var(--c-bg);
+}
+.transcript {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--c-text-body);
+}
+.hl {
+  color: inherit;
+  border-radius: 3px;
+  padding: 1px 3px;
+}
+.grammar {
+  background: var(--c-hl-grammar);
+}
+.lexis {
+  background: var(--c-hl-lexis);
+}
+.filler {
+  background: var(--c-hl-filler);
+  color: var(--c-text-2);
+}
+.boxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.box {
+  flex: 1 1 320px;
+  min-width: 0;
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.feedback {
+  background: var(--c-bg);
+}
+.better {
+  background: var(--c-accent-tint);
+}
+.boxTitle {
+  font-size: 13px;
+  font-weight: 600;
+}
+.better .boxTitle {
+  color: var(--c-accent-hover);
+}
+.boxText {
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--c-text-3);
+}
+.better .boxText {
+  color: var(--c-accent-ink);
+}
+@media (max-width: 767px) {
+  .card {
+    padding: 20px;
+  }
+  .box {
+    flex-basis: 100%;
+  }
+}

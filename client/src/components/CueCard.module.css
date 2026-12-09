@@ -1,0 +1,93 @@
+/* full — Part 2 preparation */
+.full {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card-lg);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.fullTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.2;
+  font-weight: 600;
+}
+.say {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sayLabel {
+  font-size: 15px;
+  font-weight: 600;
+}
+.fullList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.fullList li {
+  display: flex;
+  gap: 12px;
+}
+.dash {
+  color: var(--c-accent);
+  font-weight: 600;
+}
+.explain {
+  font-size: 17px;
+  line-height: 1.4;
+}
+
+/* compact — Part 2 speaking */
+.compact {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.compactLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-accent);
+}
+.compactTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+.compactList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--c-text-3);
+}
+
+@media (max-width: 767px) {
+  .full {
+    padding: 22px;
+  }
+  .fullTitle {
+    font-size: 26px;
+  }
+}

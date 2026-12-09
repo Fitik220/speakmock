@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Part 1 — Interview</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2448D8}a:hover{color:#1A36A8}
+</style>
+</helmet>
+<div style="min-height: 820px; background: #F6F6F3; font-family: Inter, system-ui, sans-serif; color: #15171C; display: flex; flex-direction: column">
+<header style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 14px 40px; background: #FFFFFF; border-bottom: 1px solid #E3E3DE">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 34px; height: 34px; border-radius: 9px; background: #2448D8; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg>
+</div>
+<span style="font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 19px">SpeakMock</span>
+</div>
+<nav aria-label="Test progress" style="display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500">
+<span style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px; background: #15171C; color: #FFFFFF">Part 1 · Interview</span>
+<span style="width: 20px; height: 1px; background: #D5D5CF"></span>
+<span style="padding: 8px 14px; border-radius: 999px; color: #5D6069; border: 1px solid #E3E3DE">Part 2 · Long turn</span>
+<span style="width: 20px; height: 1px; background: #D5D5CF"></span>
+<span style="padding: 8px 14px; border-radius: 999px; color: #5D6069; border: 1px solid #E3E3DE">Part 3 · Discussion</span>
+</nav>
+<div style="display: flex; align-items: center; gap: 12px">
+<span style="display: flex; align-items: center; gap: 8px; font-family: 'Space Grotesk', sans-serif; font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5D6069" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2.5 2"></path><path d="M9 2h6"></path></svg>
+2:41 <span style="font-family: Inter, sans-serif; font-size: 13px; font-weight: 400; color: #5D6069">/ ~5:00</span></span>
+<a href="Main.dc.html" style="font-size: 14px; color: #5D6069; text-decoration: none; padding: 10px 12px">Exit</a>
+</div>
+</header>
+
+<main style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 36px; padding: 48px 24px; text-align: center">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 10px">
+<span style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #2448D8">Topic · Your hometown</span>
+<span style="font-size: 14px; color: #5D6069">Question 3 of 4</span>
+</div>
+
+<div style="display: flex; align-items: center; gap: 14px; padding: 10px 18px 10px 10px; background: #FFFFFF; border: 1px solid #E3E3DE; border-radius: 999px">
+<div style="width: 40px; height: 40px; border-radius: 20px; background: #E9EDFC; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2448D8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg>
+</div>
+<span style="font-size: 14px; font-weight: 500">Examiner</span>
+<button style="font: inherit; font-size: 14px; font-weight: 500; color: #2448D8; background: none; border: none; padding: 8px 4px; cursor: pointer">Repeat question</button>
+</div>
+
+<h1 style="margin: 0; max-width: 760px; font-family: 'Space Grotesk', sans-serif; font-size: 40px; line-height: 1.15; font-weight: 600">What do you like most about your hometown?</h1>
+<span style="font-size: 13px; color: #5D6069; margin-top: -20px">Practice mode · question text shown</span>
+
+<sc-if value="{{recording}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+<div style="display: flex; align-items: center; gap: 4px; height: 44px">
+<sc-for list="{{wave}}" as="w" hint-placeholder-count="32">
+<span style="{{w.style}}"></span>
+</sc-for>
+</div>
+<button onClick="{{toggle}}" aria-label="Stop answering" style="width: 104px; height: 104px; border-radius: 52px; border: 8px solid #FDECEA; background: #D92D20; display: flex; align-items: center; justify-content: center; cursor: pointer; box-sizing: content-box">
+<span style="width: 28px; height: 28px; border-radius: 6px; background: #FFFFFF"></span>
+</button>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: #B42318">
+<span style="width: 8px; height: 8px; border-radius: 4px; background: #D92D20"></span>Recording · 0:14 — tap to finish
+</div>
+</div>
+</sc-if>
+<sc-if value="{{idle}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 18px">
+<div style="height: 44px"></div>
+<button onClick="{{toggle}}" aria-label="Start answering" style="width: 104px; height: 104px; border-radius: 52px; border: 8px solid #E9EDFC; background: #2448D8; display: flex; align-items: center; justify-content: center; cursor: pointer; box-sizing: content-box">
+<svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0"></path><path d="M12 18v3"></path></svg>
+</button>
+<span style="font-size: 15px; font-weight: 500; color: #3A3D45">Tap to answer</span>
+</div>
+</sc-if>
+</main>
+
+<footer style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding: 18px 40px; border-top: 1px solid #E3E3DE; background: #FFFFFF">
+<div style="display: flex; align-items: center; gap: 12px; font-size: 14px; color: #5D6069">
+<div style="display: flex; gap: 4px">
+<span style="width: 28px; height: 6px; border-radius: 3px; background: #2448D8"></span>
+<span style="width: 28px; height: 6px; border-radius: 3px; background: #2448D8"></span>
+<span style="width: 28px; height: 6px; border-radius: 3px; background: #2448D8"></span>
+<span style="width: 28px; height: 6px; border-radius: 3px; background: #9DB0F0"></span>
+<span style="width: 28px; height: 6px; border-radius: 3px; background: #E3E3DE"></span>
+<span style="width: 28px; height: 6px; border-radius: 3px; background: #E3E3DE"></span>
+<span style="width: 28px; height: 6px; border-radius: 3px; background: #E3E3DE"></span>
+<span style="width: 28px; height: 6px; border-radius: 3px; background: #E3E3DE"></span>
+</div>
+Part 1 · question 7 of ~10
+</div>
+<a href="Part2Prep.dc.html" style="font-size: 14px; font-weight: 500; text-decoration: none; padding: 10px 0">Skip to Part 2 (demo) →</a>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { recording: true }; }
+  renderVals() {
+    const h = [10, 18, 28, 16, 34, 24, 12, 30, 40, 22, 14, 26, 36, 20, 10, 18, 30, 38, 24, 12, 20, 32, 16, 26, 36, 18, 10, 22, 30, 14, 8, 12];
+    const wave = h.map((v) => ({ style: 'width: 4px; border-radius: 2px; background: #D92D20; height: ' + v + 'px' }));
+    return {
+      recording: this.state.recording,
+      idle: !this.state.recording,
+      toggle: () => this.setState({ recording: !this.state.recording }),
+      wave
+    };
+  }
+}
+</script>
+</body>
+</html>

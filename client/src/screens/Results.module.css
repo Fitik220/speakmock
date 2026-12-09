@@ -1,0 +1,153 @@
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.main {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+}
+.scoreRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.overall {
+  flex: 1 1 300px;
+  min-width: 0;
+  background: var(--c-text);
+  color: #fff;
+  border-radius: var(--r-card-xl);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+}
+.overallLabel {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-dark-muted);
+}
+.overallScore {
+  font-family: var(--font-display);
+  font-size: 112px;
+  line-height: 0.9;
+  font-weight: 700;
+}
+.scaleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.scale {
+  display: flex;
+  gap: 4px;
+}
+.seg {
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--c-text-3);
+}
+.segOn {
+  background: #fff;
+}
+.segHalf {
+  background: var(--c-scale-mid);
+}
+.overallNote {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--c-dark-muted);
+}
+.criteria {
+  flex: 999 1 560px;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.answersHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 600;
+}
+.legend {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+  color: var(--c-text-muted);
+  flex-wrap: wrap;
+}
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+@media (max-width: 1023px) {
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .main {
+    padding: 24px 16px;
+    gap: 24px;
+  }
+  .h1 {
+    font-size: 32px;
+  }
+  .overallScore {
+    font-size: 88px;
+  }
+  .criteria {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

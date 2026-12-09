@@ -1,0 +1,40 @@
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.score {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 700;
+}
+.track {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--c-accent-light);
+  overflow: hidden;
+}
+.fill {
+  height: 100%;
+  border-radius: 4px;
+  background: var(--c-accent);
+}
+.note {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-text-muted);
+}

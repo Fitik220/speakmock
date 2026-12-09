@@ -1,0 +1,69 @@
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  white-space: nowrap;
+}
+.current {
+  background: var(--c-text);
+  color: #fff;
+}
+.done {
+  gap: 6px;
+  color: var(--c-accent);
+  background: var(--c-accent-light);
+}
+.todo {
+  color: var(--c-text-2);
+  border: 1px solid var(--c-border);
+}
+.line {
+  width: 20px;
+  height: 1px;
+  background: var(--c-border-input);
+}
+.compact {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .nav {
+    display: none;
+  }
+  .compact {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--c-text-2);
+  }
+  .compact .cNum {
+    min-width: 28px;
+    height: 28px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--r-pill);
+  }
+  .compact .cCurrent {
+    background: var(--c-text);
+    color: #fff;
+  }
+  .compact .cDone {
+    background: var(--c-accent-light);
+    color: var(--c-accent);
+  }
+}

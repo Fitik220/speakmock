@@ -1,0 +1,21 @@
+.dots {
+  display: flex;
+  gap: 4px;
+}
+.dot {
+  width: 28px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--c-border);
+}
+.done {
+  background: var(--c-accent);
+}
+.current {
+  background: var(--c-accent-soft);
+}
+@media (max-width: 767px) {
+  .dot {
+    width: 18px;
+  }
+}

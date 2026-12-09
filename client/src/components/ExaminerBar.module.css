@@ -1,0 +1,36 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px 10px 10px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+}
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: var(--c-accent-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.label {
+  font-size: 14px;
+  font-weight: 500;
+}
+.repeat {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--c-accent);
+  background: none;
+  border: none;
+  padding: 8px 4px;
+  min-height: 44px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+.repeat:hover {
+  color: var(--c-accent-hover);
+}

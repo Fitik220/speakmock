@@ -1,0 +1,52 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.btn {
+  width: 104px;
+  height: 104px;
+  border-radius: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-sizing: content-box;
+  padding: 0;
+}
+.idle {
+  border: 8px solid var(--c-accent-light);
+  background: var(--c-accent);
+}
+.idle:hover {
+  background: var(--c-accent-hover);
+}
+.recording {
+  border: 8px solid var(--c-rec-light);
+  background: var(--c-rec);
+}
+.stop {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #fff;
+}
+.hint {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-text-3);
+}
+.recHint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--c-rec-text);
+}
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--c-rec);
+}
