@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { requestMic } from '../audio/micManager';
 import { GearIcon } from './icons';
 import { SettingsModal } from './SettingsModal';
 import s from './Header.module.css';
@@ -21,7 +22,11 @@ export function SettingsButton() {
         aria-haspopup="dialog"
         aria-expanded={open}
         title="Settings"
-        onClick={() => setOpen(true)}
+        onClick={() => {
+          setOpen(true);
+          // Opening Settings shows the microphone section first — ask for it now (user action).
+          void requestMic();
+        }}
       >
         <GearIcon />
       </button>

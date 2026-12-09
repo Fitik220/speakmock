@@ -67,3 +67,6 @@
   background: var(--c-bg);
   color: var(--c-text);
 }
+.btn[aria-busy='true'] {
+  cursor: progress;
+}

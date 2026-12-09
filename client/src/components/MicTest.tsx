@@ -11,7 +11,9 @@ const kb = (n: number) => `${Math.max(1, Math.round(n / 1024))} KB`;
 
 /** "Record 5-second test" → play it back. Used on Start and in Settings. */
 export function MicTest() {
-  const live = useMic((st) => st.status === 'live');
+  const requesting = useMic((st) => st.requesting);
+  // Only this button's own permission request changes its label.
+  const [asking, setAsking] = useState(false);
   const rec = useRecorder();
   const elapsed = useElapsed(rec.startedAt, 200);
   const [result, setResult] = useState<RecordingResult | null>(null);
@@ -41,7 +43,9 @@ export function MicTest() {
   const record = async () => {
     cleanup();
     setResult(null);
+    setAsking(!useMic.getState().stream);
     await rec.start();
+    setAsking(false);
   };
 
   const togglePlay = () => {
@@ -94,13 +98,23 @@ export function MicTest() {
               {playing ? <PauseIcon /> : <PlayIcon />}
               {playing ? 'Pause' : 'Play'} · {formatTime(result.durationMs / 1000)}
             </button>
-            <button type="button" className={s.link} onClick={() => void record()} disabled={!live}>
+            <button
+              type="button"
+              className={s.link}
+              onClick={() => void record()}
+              disabled={requesting}
+            >
               Record again
             </button>
           </>
         ) : (
-          <button type="button" className={s.btn} onClick={() => void record()} disabled={!live}>
-            Record 5-second test
+          <button
+            type="button"
+            className={s.btn}
+            onClick={() => void record()}
+            disabled={requesting}
+          >
+            {asking && requesting ? 'Waiting for microphone permission…' : 'Record 5-second test'}
           </button>
         )}
       </div>

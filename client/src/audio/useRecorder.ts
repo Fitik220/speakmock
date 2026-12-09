@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSettings } from '../store/settings';
 import { resumeAudioContext } from './audioContext';
-import { useMic } from './micManager';
+import { requestMic, useMic } from './micManager';
 import { QUALITY_PRESETS } from './quality';
 
 export interface RecordingResult {
@@ -23,7 +23,8 @@ export function pickMimeType(): string {
 }
 
 /**
- * One answer = one Blob. Needs a live stream from useMicrophone({ active: true }).
+ * One answer = one Blob. start() is a user action: if the mic is not open yet it
+ * asks for permission first (browser prompt), then records from the live stream.
  * If the stream ends mid-recording (device unplugged / switched), the recording
  * is finalized with what was captured.
  */
@@ -40,12 +41,18 @@ export function useRecorder() {
   const pending = useRef<((r: RecordingResult | null) => void) | null>(null);
   const lastResolved = useRef<RecordingResult | null>(null);
 
+  const requesting = useRef(false);
+
   const start = useCallback(async (): Promise<boolean> => {
-    if (recRef.current) return false;
-    await resumeAudioContext();
+    if (recRef.current || requesting.current) return false;
+    void resumeAudioContext(); // inside the click — browsers need a gesture
+    let stream = useMic.getState().stream;
     if (!stream) {
-      setError('Microphone is not ready yet.');
-      return false;
+      requesting.current = true;
+      const result = await requestMic();
+      requesting.current = false;
+      stream = useMic.getState().stream;
+      if (result !== 'granted' || !stream) return false; // UI shows the blocked state / error
     }
     const mimeType = pickMimeType();
     let rec: MediaRecorder;
@@ -89,7 +96,7 @@ export function useRecorder() {
     setStartedAt(started);
     setState('recording');
     return true;
-  }, [stream, quality]);
+  }, [quality]);
 
   const stop = useCallback((): Promise<RecordingResult | null> => {
     const rec = recRef.current;

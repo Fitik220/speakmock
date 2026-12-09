@@ -234,3 +234,29 @@
   color: var(--c-text-2);
   background: var(--c-bg);
 }
+.meterPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 12px 16px;
+  background: var(--c-bg);
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--c-text-2);
+  text-align: center;
+  line-height: 1.4;
+}
+.blockedWrap {
+  border-radius: 12px;
+  outline: none;
+}
+/* "Waiting for microphone permission…" must fit the 340px column. */
+.aside .startBtn {
+  height: auto;
+  min-height: 54px;
+  padding: 10px 16px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+}

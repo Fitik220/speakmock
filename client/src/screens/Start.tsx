@@ -1,7 +1,7 @@
 import type { TestMode } from '@shared/index';
 import { Header } from '../components/Header';
-import { ButtonLink } from '../components/Button';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ArrowRightIcon, CheckCircleIcon, InfoIcon } from '../components/icons';
 import { LevelMeter } from '../components/LevelMeter';
 import { MicBlocked } from '../components/MicBlocked';
@@ -11,6 +11,7 @@ import { Button } from '../components/Button';
 import { useAudioContextState } from '../audio/audioContext';
 import { useRecentSound } from '../audio/useLevel';
 import { useMicrophone } from '../audio/useMicrophone';
+import { requestMic } from '../audio/micManager';
 import { DEFAULT_DEVICE_ID } from '../store/settings';
 import { useTestStore } from '../engine/testStore';
 import s from './Start.module.css';
@@ -33,25 +34,45 @@ export default function Start() {
   const setMode = useTestStore((st) => st.setMode);
   const startTo = MODES.find((m) => m.id === mode)?.to ?? '/part1';
 
-  // Hold the mic only once permission exists (or the user asked) — no prompt on page load.
-  const [asked, setAsked] = useState(false);
-  const permission = useMicrophone({ active: false }).permission;
-  const mic = useMicrophone({ active: permission === 'granted' || asked });
+  const navigate = useNavigate();
+  // Holds the mic only while permission is granted — never prompts on load.
+  const mic = useMicrophone({ active: true });
   const live = mic.status === 'live';
   const heard = useRecentSound(live);
   const ctxState = useAudioContextState((st) => st.state);
   const blocked = mic.permission === 'denied' || mic.permission === 'unsupported';
+  const [starting, setStarting] = useState(false);
+  const blockedRef = useRef<HTMLDivElement>(null);
 
-  const statusText =
-    mic.status === 'opening'
-      ? 'Waiting for microphone access…'
-      : mic.error
-        ? mic.error
-        : !live
-          ? 'Allow microphone access to check it'
-          : ctxState === 'suspended'
-            ? 'Click anywhere to start the level check'
-            : 'Say something to test your microphone';
+  // Bring the instructions into view once they are rendered (after the
+  // permission state flips to denied).
+  const [focusBlocked, setFocusBlocked] = useState(0);
+  const showBlocked = () => setFocusBlocked((n) => n + 1);
+  useEffect(() => {
+    if (!focusBlocked || !blocked) return;
+    const el = blockedRef.current;
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.focus({ preventScroll: true });
+  }, [focusBlocked, blocked]);
+
+  // First action that needs the mic: prompt → wait for the answer → go.
+  const onStart = async () => {
+    if (starting) return;
+    if (mic.permission === 'unsupported') return showBlocked();
+    setStarting(true);
+    const result = await requestMic(); // denied → no new prompt, just re-reads permissions
+    setStarting(false);
+    if (result === 'granted') navigate(startTo);
+    else if (result === 'denied' || result === 'unsupported') showBlocked();
+  };
+
+  const statusText = mic.error
+    ? mic.error
+    : !live
+      ? 'Connecting to your microphone…'
+      : ctxState === 'suspended'
+        ? 'Click anywhere to start the level check'
+        : 'Say something to test your microphone';
 
   return (
     <div className="page">
@@ -121,29 +142,40 @@ export default function Start() {
             <p className={s.asideText}>Say “Hello, my name is…” and watch the level move.</p>
           </div>
           {blocked ? (
-            <MicBlocked reason={mic.permission as 'denied' | 'unsupported'} variant="panel" />
+            <div ref={blockedRef} tabIndex={-1} className={s.blockedWrap}>
+              <MicBlocked reason={mic.permission as 'denied' | 'unsupported'} variant="panel" />
+            </div>
           ) : (
             <>
-              <LevelMeter live={live} />
-              {heard ? (
-                <div className={s.ok} role="status">
-                  <CheckCircleIcon />
-                  Microphone is working
-                </div>
+              {mic.permission === 'granted' ? (
+                <>
+                  <LevelMeter live={live} />
+                  {heard ? (
+                    <div className={s.ok} role="status">
+                      <CheckCircleIcon />
+                      Microphone is working
+                    </div>
+                  ) : (
+                    <div className={`${s.ok} ${s.waiting}`} role="status">
+                      <InfoIcon />
+                      {statusText}
+                    </div>
+                  )}
+                </>
               ) : (
-                <div className={`${s.ok} ${s.waiting}`} role="status">
-                  <InfoIcon />
-                  {statusText}
-                </div>
-              )}
-              {!live && mic.status !== 'opening' && (
-                <Button
-                  variant="secondary"
-                  block
-                  onClick={() => (asked ? mic.retry() : setAsked(true))}
-                >
-                  Allow microphone
-                </Button>
+                <>
+                  <div className={s.meterPlaceholder}>
+                    {mic.requesting
+                      ? 'Choose “Allow” in your browser’s prompt'
+                      : 'We’ll ask for microphone access when you start'}
+                  </div>
+                  {mic.error && (
+                    <div className={`${s.ok} ${s.waiting}`} role="status">
+                      <InfoIcon />
+                      {mic.error}
+                    </div>
+                  )}
+                </>
               )}
               <label className={s.device}>
                 Input device
@@ -163,13 +195,29 @@ export default function Start() {
                   ))}
                 </select>
               </label>
-              {(live || mic.status === 'opening' || mic.permission === 'granted') && <MicTest />}
+              <MicTest />
             </>
           )}
-          <ButtonLink to={startTo} size="xl" block>
-            Start test
-            <ArrowRightIcon />
-          </ButtonLink>
+          <Button
+            size="xl"
+            block
+            className={s.startBtn}
+            onClick={() => void onStart()}
+            disabled={starting}
+            aria-busy={starting}
+          >
+            {starting && mic.requesting ? (
+              <>
+                <span className="spinner" aria-hidden="true" />
+                Waiting for microphone permission…
+              </>
+            ) : (
+              <>
+                Start test
+                <ArrowRightIcon />
+              </>
+            )}
+          </Button>
           <span className={s.footnote}>Takes about 14 minutes · find a quiet place</span>
         </aside>
       </main>
