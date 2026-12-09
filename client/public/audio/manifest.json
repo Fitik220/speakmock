@@ -1,0 +1,3081 @@
+{
+ "version": 1,
+ "voices": {
+  "harry": {
+   "label": "Male · Harry (British)",
+   "model": "microsoft/mai-voice-2.1",
+   "voice": "en-GB-Harry:MAI-Voice-2.1"
+  },
+  "emily": {
+   "label": "Female · Emily (British)",
+   "model": "microsoft/mai-voice-2.1",
+   "voice": "en-GB-Emily:MAI-Voice-2.1"
+  }
+ },
+ "lines": {
+  "harry": {
+   "greeting-morning": {
+    "file": "harry/greeting-morning.mp3",
+    "durationMs": 1820,
+    "hash": "575b1d3a"
+   },
+   "greeting-welcome": {
+    "file": "harry/greeting-welcome.mp3",
+    "durationMs": 1892,
+    "hash": "9a09b59d"
+   },
+   "p1-intro": {
+    "file": "harry/p1-intro.mp3",
+    "durationMs": 3964,
+    "hash": "265fa010"
+   },
+   "p2-intro-2": {
+    "file": "harry/p2-intro-2.mp3",
+    "durationMs": 3204,
+    "hash": "87495fa1"
+   },
+   "thanks": {
+    "file": "harry/thanks.mp3",
+    "durationMs": 1820,
+    "hash": "fa18b162"
+   },
+   "p2-intro-1": {
+    "file": "harry/p2-intro-1.mp3",
+    "durationMs": 3140,
+    "hash": "7db0ff05"
+   },
+   "p2-intro-3": {
+    "file": "harry/p2-intro-3.mp3",
+    "durationMs": 3932,
+    "hash": "d3204614"
+   },
+   "p2-intro-5": {
+    "file": "harry/p2-intro-5.mp3",
+    "durationMs": 1820,
+    "hash": "0517e323"
+   },
+   "p2-intro-4": {
+    "file": "harry/p2-intro-4.mp3",
+    "durationMs": 1820,
+    "hash": "bc616740"
+   },
+   "p2-start-1": {
+    "file": "harry/p2-start-1.mp3",
+    "durationMs": 1820,
+    "hash": "218a8428"
+   },
+   "p2-start-2": {
+    "file": "harry/p2-start-2.mp3",
+    "durationMs": 2340,
+    "hash": "38cd25e0"
+   },
+   "p2-start-3": {
+    "file": "harry/p2-start-3.mp3",
+    "durationMs": 2076,
+    "hash": "52d62137"
+   },
+   "end-part-1": {
+    "file": "harry/end-part-1.mp3",
+    "durationMs": 1820,
+    "hash": "2924da33"
+   },
+   "end-test": {
+    "file": "harry/end-test.mp3",
+    "durationMs": 2212,
+    "hash": "65e8c214"
+   },
+   "end-part-2": {
+    "file": "harry/end-part-2.mp3",
+    "durationMs": 1820,
+    "hash": "272715a4"
+   },
+   "end-part-3": {
+    "file": "harry/end-part-3.mp3",
+    "durationMs": 1956,
+    "hash": "492989c1"
+   },
+   "p1-intro-name": {
+    "file": "harry/p1-intro-name.mp3",
+    "durationMs": 1956,
+    "hash": "f72e2ac4"
+   },
+   "p1-intro-from": {
+    "file": "harry/p1-intro-from.mp3",
+    "durationMs": 1820,
+    "hash": "c495d2a5"
+   },
+   "p1-intro-occupation": {
+    "file": "harry/p1-intro-occupation.mp3",
+    "durationMs": 2564,
+    "hash": "3abeba63"
+   },
+   "p1-hometown-1": {
+    "file": "harry/p1-hometown-1.mp3",
+    "durationMs": 1956,
+    "hash": "306cb19c"
+   },
+   "topic-intro-hometown": {
+    "file": "harry/topic-intro-hometown.mp3",
+    "durationMs": 1820,
+    "hash": "d66e06e5"
+   },
+   "p1-hometown-2": {
+    "file": "harry/p1-hometown-2.mp3",
+    "durationMs": 2212,
+    "hash": "a5f757f8"
+   },
+   "p1-hometown-4": {
+    "file": "harry/p1-hometown-4.mp3",
+    "durationMs": 1924,
+    "hash": "b11d467d"
+   },
+   "p1-hometown-3": {
+    "file": "harry/p1-hometown-3.mp3",
+    "durationMs": 2692,
+    "hash": "1da16aea"
+   },
+   "topic-intro-work-study": {
+    "file": "harry/topic-intro-work-study.mp3",
+    "durationMs": 2532,
+    "hash": "a4d87bf5"
+   },
+   "p1-workstudy-1": {
+    "file": "harry/p1-workstudy-1.mp3",
+    "durationMs": 2724,
+    "hash": "e8485fb5"
+   },
+   "p1-workstudy-2": {
+    "file": "harry/p1-workstudy-2.mp3",
+    "durationMs": 3724,
+    "hash": "c7f568b3"
+   },
+   "p1-workstudy-3": {
+    "file": "harry/p1-workstudy-3.mp3",
+    "durationMs": 2404,
+    "hash": "b7264569"
+   },
+   "p1-workstudy-4": {
+    "file": "harry/p1-workstudy-4.mp3",
+    "durationMs": 1820,
+    "hash": "f5de89c9"
+   },
+   "topic-intro-home": {
+    "file": "harry/topic-intro-home.mp3",
+    "durationMs": 1924,
+    "hash": "a2a36a6f"
+   },
+   "p1-home-2": {
+    "file": "harry/p1-home-2.mp3",
+    "durationMs": 2436,
+    "hash": "7ffd5b4b"
+   },
+   "p1-home-3": {
+    "file": "harry/p1-home-3.mp3",
+    "durationMs": 2756,
+    "hash": "a5985a25"
+   },
+   "p1-home-1": {
+    "file": "harry/p1-home-1.mp3",
+    "durationMs": 2308,
+    "hash": "ad25ffb8"
+   },
+   "topic-intro-hobbies": {
+    "file": "harry/topic-intro-hobbies.mp3",
+    "durationMs": 1820,
+    "hash": "5792f8cb"
+   },
+   "p1-home-4": {
+    "file": "harry/p1-home-4.mp3",
+    "durationMs": 3108,
+    "hash": "f94f1063"
+   },
+   "p1-hobbies-1": {
+    "file": "harry/p1-hobbies-1.mp3",
+    "durationMs": 1956,
+    "hash": "e5ec86e9"
+   },
+   "p1-hobbies-2": {
+    "file": "harry/p1-hobbies-2.mp3",
+    "durationMs": 2244,
+    "hash": "ca431f9c"
+   },
+   "p1-hobbies-4": {
+    "file": "harry/p1-hobbies-4.mp3",
+    "durationMs": 2084,
+    "hash": "183286ae"
+   },
+   "p1-hobbies-3": {
+    "file": "harry/p1-hobbies-3.mp3",
+    "durationMs": 3564,
+    "hash": "7d6ac475"
+   },
+   "p1-music-1": {
+    "file": "harry/p1-music-1.mp3",
+    "durationMs": 2340,
+    "hash": "ab77ff8b"
+   },
+   "topic-intro-music": {
+    "file": "harry/topic-intro-music.mp3",
+    "durationMs": 1820,
+    "hash": "b206b396"
+   },
+   "p1-music-2": {
+    "file": "harry/p1-music-2.mp3",
+    "durationMs": 2500,
+    "hash": "3b41658f"
+   },
+   "p1-music-4": {
+    "file": "harry/p1-music-4.mp3",
+    "durationMs": 2788,
+    "hash": "c131e43d"
+   },
+   "topic-intro-food": {
+    "file": "harry/topic-intro-food.mp3",
+    "durationMs": 2340,
+    "hash": "3a6dfc82"
+   },
+   "p1-music-3": {
+    "file": "harry/p1-music-3.mp3",
+    "durationMs": 2020,
+    "hash": "f4161fcf"
+   },
+   "p1-food-2": {
+    "file": "harry/p1-food-2.mp3",
+    "durationMs": 1820,
+    "hash": "eec7e7b9"
+   },
+   "p1-food-1": {
+    "file": "harry/p1-food-1.mp3",
+    "durationMs": 2684,
+    "hash": "5040ce0a"
+   },
+   "p1-food-3": {
+    "file": "harry/p1-food-3.mp3",
+    "durationMs": 4108,
+    "hash": "801d47fb"
+   },
+   "topic-intro-weather": {
+    "file": "harry/topic-intro-weather.mp3",
+    "durationMs": 1820,
+    "hash": "99aa737a"
+   },
+   "p1-food-4": {
+    "file": "harry/p1-food-4.mp3",
+    "durationMs": 2628,
+    "hash": "ad746555"
+   },
+   "p1-weather-1": {
+    "file": "harry/p1-weather-1.mp3",
+    "durationMs": 2404,
+    "hash": "834a6671"
+   },
+   "p1-weather-2": {
+    "file": "harry/p1-weather-2.mp3",
+    "durationMs": 3108,
+    "hash": "99967cce"
+   },
+   "p1-weather-3": {
+    "file": "harry/p1-weather-3.mp3",
+    "durationMs": 2852,
+    "hash": "a575b9e3"
+   },
+   "topic-intro-sport": {
+    "file": "harry/topic-intro-sport.mp3",
+    "durationMs": 2660,
+    "hash": "ffedee3c"
+   },
+   "p1-weather-4": {
+    "file": "harry/p1-weather-4.mp3",
+    "durationMs": 2692,
+    "hash": "98b9411e"
+   },
+   "p1-sport-1": {
+    "file": "harry/p1-sport-1.mp3",
+    "durationMs": 1820,
+    "hash": "0008f567"
+   },
+   "p1-sport-2": {
+    "file": "harry/p1-sport-2.mp3",
+    "durationMs": 2212,
+    "hash": "2704087f"
+   },
+   "p1-sport-3": {
+    "file": "harry/p1-sport-3.mp3",
+    "durationMs": 3172,
+    "hash": "6c82babb"
+   },
+   "p1-sport-4": {
+    "file": "harry/p1-sport-4.mp3",
+    "durationMs": 2532,
+    "hash": "7a105584"
+   },
+   "topic-intro-reading": {
+    "file": "harry/topic-intro-reading.mp3",
+    "durationMs": 1820,
+    "hash": "422541b7"
+   },
+   "p1-reading-1": {
+    "file": "harry/p1-reading-1.mp3",
+    "durationMs": 2788,
+    "hash": "6c19ce39"
+   },
+   "p1-reading-2": {
+    "file": "harry/p1-reading-2.mp3",
+    "durationMs": 3108,
+    "hash": "6d495663"
+   },
+   "p1-reading-3": {
+    "file": "harry/p1-reading-3.mp3",
+    "durationMs": 2404,
+    "hash": "9d30f9c8"
+   },
+   "p1-reading-4": {
+    "file": "harry/p1-reading-4.mp3",
+    "durationMs": 2564,
+    "hash": "edfdc6a0"
+   },
+   "topic-intro-technology": {
+    "file": "harry/topic-intro-technology.mp3",
+    "durationMs": 1820,
+    "hash": "2c1d002b"
+   },
+   "p1-technology-1": {
+    "file": "harry/p1-technology-1.mp3",
+    "durationMs": 2628,
+    "hash": "421af8ad"
+   },
+   "p1-technology-3": {
+    "file": "harry/p1-technology-3.mp3",
+    "durationMs": 2276,
+    "hash": "2aedc08b"
+   },
+   "p1-technology-2": {
+    "file": "harry/p1-technology-2.mp3",
+    "durationMs": 1988,
+    "hash": "983f085c"
+   },
+   "topic-intro-travel": {
+    "file": "harry/topic-intro-travel.mp3",
+    "durationMs": 1820,
+    "hash": "4ed8e33d"
+   },
+   "p1-technology-4": {
+    "file": "harry/p1-technology-4.mp3",
+    "durationMs": 2436,
+    "hash": "1c7bd8bc"
+   },
+   "p1-travel-1": {
+    "file": "harry/p1-travel-1.mp3",
+    "durationMs": 1820,
+    "hash": "b3cc4401"
+   },
+   "p1-travel-2": {
+    "file": "harry/p1-travel-2.mp3",
+    "durationMs": 1988,
+    "hash": "f4a71d38"
+   },
+   "p1-travel-3": {
+    "file": "harry/p1-travel-3.mp3",
+    "durationMs": 2788,
+    "hash": "d540da30"
+   },
+   "topic-intro-friends": {
+    "file": "harry/topic-intro-friends.mp3",
+    "durationMs": 1820,
+    "hash": "7e7d9964"
+   },
+   "p1-friends-1": {
+    "file": "harry/p1-friends-1.mp3",
+    "durationMs": 2308,
+    "hash": "b89b10d1"
+   },
+   "p1-travel-4": {
+    "file": "harry/p1-travel-4.mp3",
+    "durationMs": 2788,
+    "hash": "79272f99"
+   },
+   "p1-friends-2": {
+    "file": "harry/p1-friends-2.mp3",
+    "durationMs": 1820,
+    "hash": "cd38fa5c"
+   },
+   "p1-friends-3": {
+    "file": "harry/p1-friends-3.mp3",
+    "durationMs": 2148,
+    "hash": "24b0a4f7"
+   },
+   "topic-intro-shopping": {
+    "file": "harry/topic-intro-shopping.mp3",
+    "durationMs": 1820,
+    "hash": "80527a01"
+   },
+   "p1-friends-4": {
+    "file": "harry/p1-friends-4.mp3",
+    "durationMs": 2340,
+    "hash": "d6c9e810"
+   },
+   "p1-shopping-1": {
+    "file": "harry/p1-shopping-1.mp3",
+    "durationMs": 1820,
+    "hash": "983b13db"
+   },
+   "p1-shopping-3": {
+    "file": "harry/p1-shopping-3.mp3",
+    "durationMs": 2436,
+    "hash": "edebd046"
+   },
+   "p1-shopping-4": {
+    "file": "harry/p1-shopping-4.mp3",
+    "durationMs": 3404,
+    "hash": "b8c11d64"
+   },
+   "p1-shopping-2": {
+    "file": "harry/p1-shopping-2.mp3",
+    "durationMs": 2692,
+    "hash": "380b2e6e"
+   },
+   "topic-intro-transport": {
+    "file": "harry/topic-intro-transport.mp3",
+    "durationMs": 1860,
+    "hash": "62ad7a9c"
+   },
+   "p1-transport-2": {
+    "file": "harry/p1-transport-2.mp3",
+    "durationMs": 2244,
+    "hash": "4857c8d3"
+   },
+   "p1-transport-1": {
+    "file": "harry/p1-transport-1.mp3",
+    "durationMs": 3140,
+    "hash": "e07817ee"
+   },
+   "p1-transport-3": {
+    "file": "harry/p1-transport-3.mp3",
+    "durationMs": 3580,
+    "hash": "7d6b1fc0"
+   },
+   "topic-intro-daily-routine": {
+    "file": "harry/topic-intro-daily-routine.mp3",
+    "durationMs": 2116,
+    "hash": "c1cb05fb"
+   },
+   "p1-transport-4": {
+    "file": "harry/p1-transport-4.mp3",
+    "durationMs": 3372,
+    "hash": "2e2f921c"
+   },
+   "p1-routine-1": {
+    "file": "harry/p1-routine-1.mp3",
+    "durationMs": 2276,
+    "hash": "15dd3899"
+   },
+   "p1-routine-2": {
+    "file": "harry/p1-routine-2.mp3",
+    "durationMs": 2308,
+    "hash": "bec854af"
+   },
+   "p1-routine-3": {
+    "file": "harry/p1-routine-3.mp3",
+    "durationMs": 3076,
+    "hash": "a51f7ddc"
+   },
+   "p1-routine-4": {
+    "file": "harry/p1-routine-4.mp3",
+    "durationMs": 2628,
+    "hash": "5df67242"
+   },
+   "p2-topic-place-liked": {
+    "file": "harry/p2-topic-place-liked.mp3",
+    "durationMs": 3044,
+    "hash": "17858714"
+   },
+   "p2-place-liked-r1": {
+    "file": "harry/p2-place-liked-r1.mp3",
+    "durationMs": 1820,
+    "hash": "9359c449"
+   },
+   "p2-place-liked-r2": {
+    "file": "harry/p2-place-liked-r2.mp3",
+    "durationMs": 2116,
+    "hash": "7843730e"
+   },
+   "p3-intro-place-liked": {
+    "file": "harry/p3-intro-place-liked.mp3",
+    "durationMs": 2532,
+    "hash": "1abf5172"
+   },
+   "p3-intro-general": {
+    "file": "harry/p3-intro-general.mp3",
+    "durationMs": 3980,
+    "hash": "975976a1"
+   },
+   "p3only-intro-place-liked": {
+    "file": "harry/p3only-intro-place-liked.mp3",
+    "durationMs": 3932,
+    "hash": "c436be8a"
+   },
+   "p3-sub-place-liked-tourism": {
+    "file": "harry/p3-sub-place-liked-tourism.mp3",
+    "durationMs": 1820,
+    "hash": "ac8d57e4"
+   },
+   "p3only-ask": {
+    "file": "harry/p3only-ask.mp3",
+    "durationMs": 2308,
+    "hash": "74430190"
+   },
+   "p3-place-liked-tourism-1": {
+    "file": "harry/p3-place-liked-tourism-1.mp3",
+    "durationMs": 4604,
+    "hash": "092b9f8b"
+   },
+   "p3-place-liked-tourism-2": {
+    "file": "harry/p3-place-liked-tourism-2.mp3",
+    "durationMs": 2276,
+    "hash": "2174487c"
+   },
+   "p3-place-liked-tourism-3": {
+    "file": "harry/p3-place-liked-tourism-3.mp3",
+    "durationMs": 2788,
+    "hash": "a47c8888"
+   },
+   "p3-sub-place-liked-heritage": {
+    "file": "harry/p3-sub-place-liked-heritage.mp3",
+    "durationMs": 2084,
+    "hash": "959306ba"
+   },
+   "p3-place-liked-tourism-4": {
+    "file": "harry/p3-place-liked-tourism-4.mp3",
+    "durationMs": 3524,
+    "hash": "914e9125"
+   },
+   "p3-place-liked-heritage-1": {
+    "file": "harry/p3-place-liked-heritage-1.mp3",
+    "durationMs": 3236,
+    "hash": "5d28c901"
+   },
+   "p3-place-liked-heritage-2": {
+    "file": "harry/p3-place-liked-heritage-2.mp3",
+    "durationMs": 2628,
+    "hash": "075c3c13"
+   },
+   "p3-place-liked-heritage-3": {
+    "file": "harry/p3-place-liked-heritage-3.mp3",
+    "durationMs": 4252,
+    "hash": "33d72d35"
+   },
+   "p2-person-admire-r1": {
+    "file": "harry/p2-person-admire-r1.mp3",
+    "durationMs": 1956,
+    "hash": "80c40908"
+   },
+   "p2-topic-person-admire": {
+    "file": "harry/p2-topic-person-admire.mp3",
+    "durationMs": 2756,
+    "hash": "a275763e"
+   },
+   "p3-intro-person-admire": {
+    "file": "harry/p3-intro-person-admire.mp3",
+    "durationMs": 2020,
+    "hash": "7eefdb4c"
+   },
+   "p3-sub-person-admire-role-models": {
+    "file": "harry/p3-sub-person-admire-role-models.mp3",
+    "durationMs": 1820,
+    "hash": "a2fcf5b1"
+   },
+   "p3only-intro-person-admire": {
+    "file": "harry/p3only-intro-person-admire.mp3",
+    "durationMs": 3332,
+    "hash": "a3d66a54"
+   },
+   "p3-person-admire-rolemodels-1": {
+    "file": "harry/p3-person-admire-rolemodels-1.mp3",
+    "durationMs": 2780,
+    "hash": "1ea7a77e"
+   },
+   "p3-person-admire-rolemodels-2": {
+    "file": "harry/p3-person-admire-rolemodels-2.mp3",
+    "durationMs": 3628,
+    "hash": "00f9df8d"
+   },
+   "p3-person-admire-rolemodels-3": {
+    "file": "harry/p3-person-admire-rolemodels-3.mp3",
+    "durationMs": 3788,
+    "hash": "0f260458"
+   },
+   "p3-sub-person-admire-success": {
+    "file": "harry/p3-sub-person-admire-success.mp3",
+    "durationMs": 1820,
+    "hash": "55f74cbe"
+   },
+   "p3-person-admire-success-2": {
+    "file": "harry/p3-person-admire-success-2.mp3",
+    "durationMs": 2756,
+    "hash": "15fb5d0a"
+   },
+   "p3-person-admire-success-1": {
+    "file": "harry/p3-person-admire-success-1.mp3",
+    "durationMs": 3076,
+    "hash": "fef9c9e1"
+   },
+   "p3-person-admire-success-3": {
+    "file": "harry/p3-person-admire-success-3.mp3",
+    "durationMs": 3644,
+    "hash": "362fb3e5"
+   },
+   "p3-person-admire-success-4": {
+    "file": "harry/p3-person-admire-success-4.mp3",
+    "durationMs": 4172,
+    "hash": "099f9818"
+   },
+   "p2-topic-object-useful": {
+    "file": "harry/p2-topic-object-useful.mp3",
+    "durationMs": 3788,
+    "hash": "64a6efb3"
+   },
+   "p2-object-useful-r1": {
+    "file": "harry/p2-object-useful-r1.mp3",
+    "durationMs": 1820,
+    "hash": "3955bbf0"
+   },
+   "p3-intro-object-useful": {
+    "file": "harry/p3-intro-object-useful.mp3",
+    "durationMs": 1828,
+    "hash": "4f813d5b"
+   },
+   "p3only-intro-object-useful": {
+    "file": "harry/p3only-intro-object-useful.mp3",
+    "durationMs": 3404,
+    "hash": "95f7bd33"
+   },
+   "p3-sub-object-useful-consumerism": {
+    "file": "harry/p3-sub-object-useful-consumerism.mp3",
+    "durationMs": 1820,
+    "hash": "a2c22958"
+   },
+   "p3-object-useful-consumerism-3": {
+    "file": "harry/p3-object-useful-consumerism-3.mp3",
+    "durationMs": 3076,
+    "hash": "9e3ea68a"
+   },
+   "p3-object-useful-consumerism-2": {
+    "file": "harry/p3-object-useful-consumerism-2.mp3",
+    "durationMs": 3268,
+    "hash": "7ed24e01"
+   },
+   "p3-object-useful-consumerism-1": {
+    "file": "harry/p3-object-useful-consumerism-1.mp3",
+    "durationMs": 2916,
+    "hash": "feb656fc"
+   },
+   "p3-sub-object-useful-design": {
+    "file": "harry/p3-sub-object-useful-design.mp3",
+    "durationMs": 2212,
+    "hash": "7217994f"
+   },
+   "p3-object-useful-design-1": {
+    "file": "harry/p3-object-useful-design-1.mp3",
+    "durationMs": 2308,
+    "hash": "c95eb6c4"
+   },
+   "p3-object-useful-design-2": {
+    "file": "harry/p3-object-useful-design-2.mp3",
+    "durationMs": 2692,
+    "hash": "21192e76"
+   },
+   "p3-object-useful-design-3": {
+    "file": "harry/p3-object-useful-design-3.mp3",
+    "durationMs": 3204,
+    "hash": "a5d071a7"
+   },
+   "p2-topic-celebration": {
+    "file": "harry/p2-topic-celebration.mp3",
+    "durationMs": 2980,
+    "hash": "f37ac665"
+   },
+   "p2-celebration-r1": {
+    "file": "harry/p2-celebration-r1.mp3",
+    "durationMs": 2724,
+    "hash": "3b817b0e"
+   },
+   "p3-intro-celebration": {
+    "file": "harry/p3-intro-celebration.mp3",
+    "durationMs": 2180,
+    "hash": "a9e339f9"
+   },
+   "p3only-intro-celebration": {
+    "file": "harry/p3only-intro-celebration.mp3",
+    "durationMs": 3532,
+    "hash": "ca05d481"
+   },
+   "p3-sub-celebration-traditions": {
+    "file": "harry/p3-sub-celebration-traditions.mp3",
+    "durationMs": 1820,
+    "hash": "15639de2"
+   },
+   "p3-celebration-traditions-1": {
+    "file": "harry/p3-celebration-traditions-1.mp3",
+    "durationMs": 3236,
+    "hash": "d02cb2da"
+   },
+   "p3-celebration-traditions-2": {
+    "file": "harry/p3-celebration-traditions-2.mp3",
+    "durationMs": 3108,
+    "hash": "de5ff755"
+   },
+   "p3-celebration-traditions-3": {
+    "file": "harry/p3-celebration-traditions-3.mp3",
+    "durationMs": 3772,
+    "hash": "9fc53356"
+   },
+   "p3-sub-celebration-family-events": {
+    "file": "harry/p3-sub-celebration-family-events.mp3",
+    "durationMs": 1988,
+    "hash": "b7ca11b4"
+   },
+   "p3-celebration-family-1": {
+    "file": "harry/p3-celebration-family-1.mp3",
+    "durationMs": 3044,
+    "hash": "87db5002"
+   },
+   "p3-celebration-family-3": {
+    "file": "harry/p3-celebration-family-3.mp3",
+    "durationMs": 3212,
+    "hash": "a5db7b79"
+   },
+   "p3-celebration-family-2": {
+    "file": "harry/p3-celebration-family-2.mp3",
+    "durationMs": 2852,
+    "hash": "a980f3ce"
+   },
+   "p2-topic-skill-learned": {
+    "file": "harry/p2-topic-skill-learned.mp3",
+    "durationMs": 3724,
+    "hash": "3a6813d4"
+   },
+   "p2-skill-learned-r1": {
+    "file": "harry/p2-skill-learned-r1.mp3",
+    "durationMs": 1988,
+    "hash": "b6f309c9"
+   },
+   "p3-intro-skill-learned": {
+    "file": "harry/p3-intro-skill-learned.mp3",
+    "durationMs": 2884,
+    "hash": "6eea57c3"
+   },
+   "p3-sub-skill-learned-learning": {
+    "file": "harry/p3-sub-skill-learned-learning.mp3",
+    "durationMs": 2052,
+    "hash": "d476a7f6"
+   },
+   "p3only-intro-skill-learned": {
+    "file": "harry/p3only-intro-skill-learned.mp3",
+    "durationMs": 3820,
+    "hash": "88034b6b"
+   },
+   "p3-skill-learned-learning-1": {
+    "file": "harry/p3-skill-learned-learning-1.mp3",
+    "durationMs": 3724,
+    "hash": "b5cb1d9c"
+   },
+   "p3-sub-skill-learned-work-skills": {
+    "file": "harry/p3-sub-skill-learned-work-skills.mp3",
+    "durationMs": 1892,
+    "hash": "dcd894e5"
+   },
+   "p3-skill-learned-learning-2": {
+    "file": "harry/p3-skill-learned-learning-2.mp3",
+    "durationMs": 3556,
+    "hash": "d91e7d70"
+   },
+   "p3-skill-learned-learning-3": {
+    "file": "harry/p3-skill-learned-learning-3.mp3",
+    "durationMs": 2340,
+    "hash": "e04ebc2b"
+   },
+   "p3-skill-learned-workskills-2": {
+    "file": "harry/p3-skill-learned-workskills-2.mp3",
+    "durationMs": 2916,
+    "hash": "b738913a"
+   },
+   "p3-skill-learned-workskills-1": {
+    "file": "harry/p3-skill-learned-workskills-1.mp3",
+    "durationMs": 3428,
+    "hash": "e74dde6d"
+   },
+   "p3-skill-learned-workskills-3": {
+    "file": "harry/p3-skill-learned-workskills-3.mp3",
+    "durationMs": 3660,
+    "hash": "7e6101e1"
+   },
+   "p2-book-film-r1": {
+    "file": "harry/p2-book-film-r1.mp3",
+    "durationMs": 1820,
+    "hash": "cb869346"
+   },
+   "p2-topic-book-film": {
+    "file": "harry/p2-topic-book-film.mp3",
+    "durationMs": 4044,
+    "hash": "4522ffad"
+   },
+   "p3-skill-learned-workskills-4": {
+    "file": "harry/p3-skill-learned-workskills-4.mp3",
+    "durationMs": 3268,
+    "hash": "23ea0bce"
+   },
+   "p3-sub-book-film-storytelling": {
+    "file": "harry/p3-sub-book-film-storytelling.mp3",
+    "durationMs": 1820,
+    "hash": "82be1a7b"
+   },
+   "p3only-intro-book-film": {
+    "file": "harry/p3only-intro-book-film.mp3",
+    "durationMs": 3628,
+    "hash": "2714e33a"
+   },
+   "p3-intro-book-film": {
+    "file": "harry/p3-intro-book-film.mp3",
+    "durationMs": 2468,
+    "hash": "98eb5cf2"
+   },
+   "p3-book-film-storytelling-3": {
+    "file": "harry/p3-book-film-storytelling-3.mp3",
+    "durationMs": 2916,
+    "hash": "de886392"
+   },
+   "p3-book-film-storytelling-1": {
+    "file": "harry/p3-book-film-storytelling-1.mp3",
+    "durationMs": 2628,
+    "hash": "06b31ada"
+   },
+   "p3-book-film-storytelling-2": {
+    "file": "harry/p3-book-film-storytelling-2.mp3",
+    "durationMs": 3404,
+    "hash": "4e147df3"
+   },
+   "p3-book-film-media-1": {
+    "file": "harry/p3-book-film-media-1.mp3",
+    "durationMs": 2788,
+    "hash": "2f250f37"
+   },
+   "p3-sub-book-film-media-habits": {
+    "file": "harry/p3-sub-book-film-media-habits.mp3",
+    "durationMs": 1820,
+    "hash": "cea51334"
+   },
+   "p3-book-film-media-2": {
+    "file": "harry/p3-book-film-media-2.mp3",
+    "durationMs": 3268,
+    "hash": "a690e0ca"
+   },
+   "p3-book-film-media-3": {
+    "file": "harry/p3-book-film-media-3.mp3",
+    "durationMs": 2820,
+    "hash": "2fe496ae"
+   },
+   "p2-journey-r1": {
+    "file": "harry/p2-journey-r1.mp3",
+    "durationMs": 1860,
+    "hash": "ca1fd709"
+   },
+   "p2-topic-journey": {
+    "file": "harry/p2-topic-journey.mp3",
+    "durationMs": 3012,
+    "hash": "73a522d6"
+   },
+   "p3-intro-journey": {
+    "file": "harry/p3-intro-journey.mp3",
+    "durationMs": 1924,
+    "hash": "e5a95369"
+   },
+   "p3only-intro-journey": {
+    "file": "harry/p3only-intro-journey.mp3",
+    "durationMs": 3172,
+    "hash": "8e416991"
+   },
+   "p3-sub-journey-commuting": {
+    "file": "harry/p3-sub-journey-commuting.mp3",
+    "durationMs": 1924,
+    "hash": "f628c6dc"
+   },
+   "p3-journey-commuting-1": {
+    "file": "harry/p3-journey-commuting-1.mp3",
+    "durationMs": 4988,
+    "hash": "f857dfe0"
+   },
+   "p3-journey-commuting-2": {
+    "file": "harry/p3-journey-commuting-2.mp3",
+    "durationMs": 2788,
+    "hash": "3b5c01b6"
+   },
+   "p3-journey-commuting-3": {
+    "file": "harry/p3-journey-commuting-3.mp3",
+    "durationMs": 3140,
+    "hash": "a4d6fe79"
+   },
+   "p3-sub-journey-long-distance": {
+    "file": "harry/p3-sub-journey-long-distance.mp3",
+    "durationMs": 2276,
+    "hash": "6227478f"
+   },
+   "p3-journey-longdistance-1": {
+    "file": "harry/p3-journey-longdistance-1.mp3",
+    "durationMs": 3868,
+    "hash": "b82ed176"
+   },
+   "p3-journey-longdistance-3": {
+    "file": "harry/p3-journey-longdistance-3.mp3",
+    "durationMs": 2436,
+    "hash": "88919760"
+   },
+   "p3-journey-longdistance-2": {
+    "file": "harry/p3-journey-longdistance-2.mp3",
+    "durationMs": 4300,
+    "hash": "14115a85"
+   },
+   "p3-intro-decision": {
+    "file": "harry/p3-intro-decision.mp3",
+    "durationMs": 1820,
+    "hash": "9ddf8c63"
+   },
+   "p2-decision-r1": {
+    "file": "harry/p2-decision-r1.mp3",
+    "durationMs": 2180,
+    "hash": "1a5406d8"
+   },
+   "p2-topic-decision": {
+    "file": "harry/p2-topic-decision.mp3",
+    "durationMs": 2916,
+    "hash": "61d6870c"
+   },
+   "p3-sub-decision-choices": {
+    "file": "harry/p3-sub-decision-choices.mp3",
+    "durationMs": 2116,
+    "hash": "0500415e"
+   },
+   "p3only-intro-decision": {
+    "file": "harry/p3only-intro-decision.mp3",
+    "durationMs": 3076,
+    "hash": "a75a8a9b"
+   },
+   "p3-decision-choices-1": {
+    "file": "harry/p3-decision-choices-1.mp3",
+    "durationMs": 2468,
+    "hash": "b2c5d9ae"
+   },
+   "p3-decision-choices-2": {
+    "file": "harry/p3-decision-choices-2.mp3",
+    "durationMs": 3484,
+    "hash": "1266c17a"
+   },
+   "p3-sub-decision-advice": {
+    "file": "harry/p3-sub-decision-advice.mp3",
+    "durationMs": 1820,
+    "hash": "29f97101"
+   },
+   "p3-decision-choices-3": {
+    "file": "harry/p3-decision-choices-3.mp3",
+    "durationMs": 2884,
+    "hash": "e1a1993d"
+   },
+   "p3-decision-advice-1": {
+    "file": "harry/p3-decision-advice-1.mp3",
+    "durationMs": 3204,
+    "hash": "1bdf46dc"
+   },
+   "p3-decision-advice-2": {
+    "file": "harry/p3-decision-advice-2.mp3",
+    "durationMs": 2116,
+    "hash": "197ac2a0"
+   },
+   "p3-decision-advice-3": {
+    "file": "harry/p3-decision-advice-3.mp3",
+    "durationMs": 5388,
+    "hash": "5a20b9ec"
+   },
+   "p2-building-r1": {
+    "file": "harry/p2-building-r1.mp3",
+    "durationMs": 1820,
+    "hash": "e4afc1ef"
+   },
+   "p2-topic-building": {
+    "file": "harry/p2-topic-building.mp3",
+    "durationMs": 2884,
+    "hash": "e6fb14a6"
+   },
+   "p3-sub-building-architecture": {
+    "file": "harry/p3-sub-building-architecture.mp3",
+    "durationMs": 1820,
+    "hash": "131ffb88"
+   },
+   "p3only-intro-building": {
+    "file": "harry/p3only-intro-building.mp3",
+    "durationMs": 3772,
+    "hash": "f373341f"
+   },
+   "p3-intro-building": {
+    "file": "harry/p3-intro-building.mp3",
+    "durationMs": 2756,
+    "hash": "be88f867"
+   },
+   "p3-building-architecture-1": {
+    "file": "harry/p3-building-architecture-1.mp3",
+    "durationMs": 3500,
+    "hash": "c85d1bc6"
+   },
+   "p3-building-architecture-3": {
+    "file": "harry/p3-building-architecture-3.mp3",
+    "durationMs": 3268,
+    "hash": "287507c2"
+   },
+   "p3-building-architecture-2": {
+    "file": "harry/p3-building-architecture-2.mp3",
+    "durationMs": 3460,
+    "hash": "bbcf559d"
+   },
+   "p3-sub-building-city-life": {
+    "file": "harry/p3-sub-building-city-life.mp3",
+    "durationMs": 1820,
+    "hash": "e2a2a1a2"
+   },
+   "p3-building-citylife-1": {
+    "file": "harry/p3-building-citylife-1.mp3",
+    "durationMs": 2468,
+    "hash": "f7970fc3"
+   },
+   "p3-building-citylife-2": {
+    "file": "harry/p3-building-citylife-2.mp3",
+    "durationMs": 2692,
+    "hash": "e9a5c041"
+   },
+   "p3-building-citylife-3": {
+    "file": "harry/p3-building-citylife-3.mp3",
+    "durationMs": 3980,
+    "hash": "3b12ab01"
+   },
+   "p2-helped-someone-r1": {
+    "file": "harry/p2-helped-someone-r1.mp3",
+    "durationMs": 2148,
+    "hash": "ca31f844"
+   },
+   "p2-topic-helped-someone": {
+    "file": "harry/p2-topic-helped-someone.mp3",
+    "durationMs": 3164,
+    "hash": "195690da"
+   },
+   "p3-intro-helped-someone": {
+    "file": "harry/p3-intro-helped-someone.mp3",
+    "durationMs": 2500,
+    "hash": "727cd842"
+   },
+   "p3-helped-volunteering-1": {
+    "file": "harry/p3-helped-volunteering-1.mp3",
+    "durationMs": 2372,
+    "hash": "5a806bbe"
+   },
+   "p3-sub-helped-someone-volunteering": {
+    "file": "harry/p3-sub-helped-someone-volunteering.mp3",
+    "durationMs": 1924,
+    "hash": "d157292f"
+   },
+   "p3only-intro-helped-someone": {
+    "file": "harry/p3only-intro-helped-someone.mp3",
+    "durationMs": 3204,
+    "hash": "0179378a"
+   },
+   "p3-sub-helped-someone-community": {
+    "file": "harry/p3-sub-helped-someone-community.mp3",
+    "durationMs": 1820,
+    "hash": "8043fbc4"
+   },
+   "p3-helped-volunteering-3": {
+    "file": "harry/p3-helped-volunteering-3.mp3",
+    "durationMs": 2980,
+    "hash": "b133df7f"
+   },
+   "p3-helped-volunteering-2": {
+    "file": "harry/p3-helped-volunteering-2.mp3",
+    "durationMs": 2820,
+    "hash": "c798b51c"
+   },
+   "p3-helped-community-1": {
+    "file": "harry/p3-helped-community-1.mp3",
+    "durationMs": 2398,
+    "hash": "3e48772b"
+   },
+   "p3-helped-community-2": {
+    "file": "harry/p3-helped-community-2.mp3",
+    "durationMs": 3428,
+    "hash": "c2827281"
+   },
+   "p3-helped-community-3": {
+    "file": "harry/p3-helped-community-3.mp3",
+    "durationMs": 3628,
+    "hash": "4ade6b5b"
+   },
+   "p3-helped-community-4": {
+    "file": "harry/p3-helped-community-4.mp3",
+    "durationMs": 2948,
+    "hash": "51e9737c"
+   },
+   "p3-intro-habit": {
+    "file": "harry/p3-intro-habit.mp3",
+    "durationMs": 2564,
+    "hash": "0839991a"
+   },
+   "p2-habit-r1": {
+    "file": "harry/p2-habit-r1.mp3",
+    "durationMs": 1820,
+    "hash": "fd4c4ca4"
+   },
+   "p2-topic-habit": {
+    "file": "harry/p2-topic-habit.mp3",
+    "durationMs": 3340,
+    "hash": "f40c1c86"
+   },
+   "p3only-intro-habit": {
+    "file": "harry/p3only-intro-habit.mp3",
+    "durationMs": 4188,
+    "hash": "6e82a932"
+   },
+   "p3-habit-health-1": {
+    "file": "harry/p3-habit-health-1.mp3",
+    "durationMs": 3300,
+    "hash": "722243b4"
+   },
+   "p3-sub-habit-healthy-living": {
+    "file": "harry/p3-sub-habit-healthy-living.mp3",
+    "durationMs": 1820,
+    "hash": "6c869aef"
+   },
+   "p3-sub-habit-screen-time": {
+    "file": "harry/p3-sub-habit-screen-time.mp3",
+    "durationMs": 1820,
+    "hash": "34ea78d0"
+   },
+   "p3-habit-health-2": {
+    "file": "harry/p3-habit-health-2.mp3",
+    "durationMs": 2764,
+    "hash": "f413c8b9"
+   },
+   "p3-habit-health-3": {
+    "file": "harry/p3-habit-health-3.mp3",
+    "durationMs": 4412,
+    "hash": "72a1e97c"
+   },
+   "p3-habit-screen-2": {
+    "file": "harry/p3-habit-screen-2.mp3",
+    "durationMs": 2404,
+    "hash": "ce329453"
+   },
+   "p3-habit-screen-3": {
+    "file": "harry/p3-habit-screen-3.mp3",
+    "durationMs": 2916,
+    "hash": "ce90e697"
+   },
+   "p3-habit-screen-1": {
+    "file": "harry/p3-habit-screen-1.mp3",
+    "durationMs": 3108,
+    "hash": "86dcefa7"
+   },
+   "p2-topic-technology-item": {
+    "file": "harry/p2-topic-technology-item.mp3",
+    "durationMs": 4508,
+    "hash": "ffcab8b9"
+   },
+   "p2-technology-item-r1": {
+    "file": "harry/p2-technology-item-r1.mp3",
+    "durationMs": 2436,
+    "hash": "cea18510"
+   },
+   "p3-intro-technology-item": {
+    "file": "harry/p3-intro-technology-item.mp3",
+    "durationMs": 1828,
+    "hash": "36dfd6c4"
+   },
+   "p3only-intro-technology-item": {
+    "file": "harry/p3only-intro-technology-item.mp3",
+    "durationMs": 2820,
+    "hash": "3b9ca9ec"
+   },
+   "p3-sub-technology-item-tech-society": {
+    "file": "harry/p3-sub-technology-item-tech-society.mp3",
+    "durationMs": 2532,
+    "hash": "8194df02"
+   },
+   "p3-techitem-society-1": {
+    "file": "harry/p3-techitem-society-1.mp3",
+    "durationMs": 3364,
+    "hash": "c12bbed2"
+   },
+   "p3-techitem-society-3": {
+    "file": "harry/p3-techitem-society-3.mp3",
+    "durationMs": 3772,
+    "hash": "e1b215a6"
+   },
+   "p3-sub-technology-item-tech-work": {
+    "file": "harry/p3-sub-technology-item-tech-work.mp3",
+    "durationMs": 2340,
+    "hash": "b5caef95"
+   },
+   "p3-techitem-society-2": {
+    "file": "harry/p3-techitem-society-2.mp3",
+    "durationMs": 3492,
+    "hash": "4bd9f65e"
+   },
+   "p3-techitem-work-1": {
+    "file": "harry/p3-techitem-work-1.mp3",
+    "durationMs": 3300,
+    "hash": "34a10559"
+   },
+   "p3-techitem-work-2": {
+    "file": "harry/p3-techitem-work-2.mp3",
+    "durationMs": 4044,
+    "hash": "f848f66e"
+   },
+   "p3-techitem-work-3": {
+    "file": "harry/p3-techitem-work-3.mp3",
+    "durationMs": 4924,
+    "hash": "a11c2dca"
+   },
+   "p2-outdoor-activity-r1": {
+    "file": "harry/p2-outdoor-activity-r1.mp3",
+    "durationMs": 2180,
+    "hash": "be684db9"
+   },
+   "p3-intro-outdoor-activity": {
+    "file": "harry/p3-intro-outdoor-activity.mp3",
+    "durationMs": 3108,
+    "hash": "b60cdf64"
+   },
+   "p2-topic-outdoor-activity": {
+    "file": "harry/p2-topic-outdoor-activity.mp3",
+    "durationMs": 2692,
+    "hash": "aeccbb13"
+   },
+   "p3-sub-outdoor-activity-nature": {
+    "file": "harry/p3-sub-outdoor-activity-nature.mp3",
+    "durationMs": 2020,
+    "hash": "630c3552"
+   },
+   "p3only-intro-outdoor-activity": {
+    "file": "harry/p3only-intro-outdoor-activity.mp3",
+    "durationMs": 4044,
+    "hash": "e8bf2a3c"
+   },
+   "p3-outdoor-nature-1": {
+    "file": "harry/p3-outdoor-nature-1.mp3",
+    "durationMs": 4140,
+    "hash": "3de969fb"
+   },
+   "p3-outdoor-nature-3": {
+    "file": "harry/p3-outdoor-nature-3.mp3",
+    "durationMs": 2980,
+    "hash": "ca648df4"
+   },
+   "p3-outdoor-nature-2": {
+    "file": "harry/p3-outdoor-nature-2.mp3",
+    "durationMs": 3428,
+    "hash": "b6f1ee62"
+   },
+   "p3-sub-outdoor-activity-leisure": {
+    "file": "harry/p3-sub-outdoor-activity-leisure.mp3",
+    "durationMs": 2084,
+    "hash": "7333434d"
+   },
+   "p3-outdoor-leisure-1": {
+    "file": "harry/p3-outdoor-leisure-1.mp3",
+    "durationMs": 3140,
+    "hash": "e9c85867"
+   },
+   "p3-outdoor-leisure-2": {
+    "file": "harry/p3-outdoor-leisure-2.mp3",
+    "durationMs": 4700,
+    "hash": "9358ad5d"
+   },
+   "p3-outdoor-leisure-3": {
+    "file": "harry/p3-outdoor-leisure-3.mp3",
+    "durationMs": 3204,
+    "hash": "34ca9e31"
+   },
+   "p2-topic-advice-received": {
+    "file": "harry/p2-topic-advice-received.mp3",
+    "durationMs": 3236,
+    "hash": "35969ac8"
+   },
+   "p2-advice-received-r1": {
+    "file": "harry/p2-advice-received-r1.mp3",
+    "durationMs": 2308,
+    "hash": "89b6fa8a"
+   },
+   "p3only-intro-advice-received": {
+    "file": "harry/p3only-intro-advice-received.mp3",
+    "durationMs": 4060,
+    "hash": "1731363e"
+   },
+   "p3-intro-advice-received": {
+    "file": "harry/p3-intro-advice-received.mp3",
+    "durationMs": 2020,
+    "hash": "c6619606"
+   },
+   "p3-sub-advice-received-generations": {
+    "file": "harry/p3-sub-advice-received-generations.mp3",
+    "durationMs": 2308,
+    "hash": "cc9525f1"
+   },
+   "p3-advice-generations-1": {
+    "file": "harry/p3-advice-generations-1.mp3",
+    "durationMs": 3140,
+    "hash": "3d5d3090"
+   },
+   "p3-advice-generations-3": {
+    "file": "harry/p3-advice-generations-3.mp3",
+    "durationMs": 2500,
+    "hash": "e12e310c"
+   },
+   "p3-advice-generations-2": {
+    "file": "harry/p3-advice-generations-2.mp3",
+    "durationMs": 4028,
+    "hash": "0eac0f2c"
+   },
+   "p3-sub-advice-received-experts": {
+    "file": "harry/p3-sub-advice-received-experts.mp3",
+    "durationMs": 2660,
+    "hash": "732ba184"
+   },
+   "p3-advice-experts-1": {
+    "file": "harry/p3-advice-experts-1.mp3",
+    "durationMs": 3884,
+    "hash": "7fd58832"
+   },
+   "p3-advice-experts-2": {
+    "file": "harry/p3-advice-experts-2.mp3",
+    "durationMs": 3564,
+    "hash": "4f8b7a11"
+   },
+   "p3-advice-experts-3": {
+    "file": "harry/p3-advice-experts-3.mp3",
+    "durationMs": 2756,
+    "hash": "afcc607a"
+   },
+   "p2-topic-future-goal": {
+    "file": "harry/p2-topic-future-goal.mp3",
+    "durationMs": 3452,
+    "hash": "6ef5d7c7"
+   },
+   "p2-future-goal-r1": {
+    "file": "harry/p2-future-goal-r1.mp3",
+    "durationMs": 2148,
+    "hash": "5fbc10ff"
+   },
+   "p3-intro-future-goal": {
+    "file": "harry/p3-intro-future-goal.mp3",
+    "durationMs": 2596,
+    "hash": "3b92e2bf"
+   },
+   "p3only-intro-future-goal": {
+    "file": "harry/p3only-intro-future-goal.mp3",
+    "durationMs": 3852,
+    "hash": "255c4c37"
+   },
+   "p3-sub-future-goal-ambition": {
+    "file": "harry/p3-sub-future-goal-ambition.mp3",
+    "durationMs": 1820,
+    "hash": "abafec26"
+   },
+   "p3-goal-ambition-1": {
+    "file": "harry/p3-goal-ambition-1.mp3",
+    "durationMs": 2692,
+    "hash": "d495384f"
+   },
+   "p3-goal-ambition-2": {
+    "file": "harry/p3-goal-ambition-2.mp3",
+    "durationMs": 3204,
+    "hash": "2b762957"
+   },
+   "p3-goal-ambition-3": {
+    "file": "harry/p3-goal-ambition-3.mp3",
+    "durationMs": 3364,
+    "hash": "cefa24df"
+   },
+   "p3-sub-future-goal-planning": {
+    "file": "harry/p3-sub-future-goal-planning.mp3",
+    "durationMs": 1820,
+    "hash": "599ec0bd"
+   },
+   "p3-goal-planning-1": {
+    "file": "harry/p3-goal-planning-1.mp3",
+    "durationMs": 3468,
+    "hash": "5a052f7f"
+   },
+   "p3-goal-planning-2": {
+    "file": "harry/p3-goal-planning-2.mp3",
+    "durationMs": 3364,
+    "hash": "bb903e9b"
+   },
+   "p3-goal-planning-3": {
+    "file": "harry/p3-goal-planning-3.mp3",
+    "durationMs": 3332,
+    "hash": "76232700"
+   },
+   "fu-why": {
+    "file": "harry/fu-why.mp3",
+    "durationMs": 1820,
+    "hash": "ea9e473f"
+   },
+   "fu-example": {
+    "file": "harry/fu-example.mp3",
+    "durationMs": 1820,
+    "hash": "73dd88b5"
+   },
+   "fu-future": {
+    "file": "harry/fu-future.mp3",
+    "durationMs": 1820,
+    "hash": "8a046458"
+   },
+   "fu-always": {
+    "file": "harry/fu-always.mp3",
+    "durationMs": 1820,
+    "hash": "f6a86245"
+   },
+   "fu-agree": {
+    "file": "harry/fu-agree.mp3",
+    "durationMs": 1820,
+    "hash": "fe04640d"
+   },
+   "fu-explain": {
+    "file": "harry/fu-explain.mp3",
+    "durationMs": 1820,
+    "hash": "2883c4a6"
+   },
+   "fu-mean": {
+    "file": "harry/fu-mean.mp3",
+    "durationMs": 1820,
+    "hash": "a8f8b99f"
+   },
+   "fu-past": {
+    "file": "harry/fu-past.mp3",
+    "durationMs": 1820,
+    "hash": "c41e64db"
+   },
+   "fu-country": {
+    "file": "harry/fu-country.mp3",
+    "durationMs": 1820,
+    "hash": "9bd751c3"
+   },
+   "fu-young-old": {
+    "file": "harry/fu-young-old.mp3",
+    "durationMs": 3236,
+    "hash": "5b88db8f"
+   },
+   "fu-advantages": {
+    "file": "harry/fu-advantages.mp3",
+    "durationMs": 1820,
+    "hash": "df9fc51f"
+   },
+   "fu-disadvantages": {
+    "file": "harry/fu-disadvantages.mp3",
+    "durationMs": 1820,
+    "hash": "539072a8"
+   },
+   "fu-change": {
+    "file": "harry/fu-change.mp3",
+    "durationMs": 1820,
+    "hash": "e728fb3a"
+   },
+   "fu-government": {
+    "file": "harry/fu-government.mp3",
+    "durationMs": 2276,
+    "hash": "87af2626"
+   },
+   "fu-important": {
+    "file": "harry/fu-important.mp3",
+    "durationMs": 1820,
+    "hash": "f98accdf"
+   },
+   "fu-solve": {
+    "file": "harry/fu-solve.mp3",
+    "durationMs": 2020,
+    "hash": "d0dc9486"
+   },
+   "fu-other-side": {
+    "file": "harry/fu-other-side.mp3",
+    "durationMs": 2596,
+    "hash": "dc42c0ab"
+   },
+   "fu-reasons": {
+    "file": "harry/fu-reasons.mp3",
+    "durationMs": 1820,
+    "hash": "6481b03f"
+   },
+   "fu-compare": {
+    "file": "harry/fu-compare.mp3",
+    "durationMs": 2084,
+    "hash": "ef199539"
+   },
+   "fu-personally": {
+    "file": "harry/fu-personally.mp3",
+    "durationMs": 1820,
+    "hash": "6241b2ea"
+   },
+   "fu-effect": {
+    "file": "harry/fu-effect.mp3",
+    "durationMs": 1956,
+    "hash": "c7d5ad54"
+   },
+   "fu-likely": {
+    "file": "harry/fu-likely.mp3",
+    "durationMs": 1860,
+    "hash": "f7036c2e"
+   },
+   "fu-who": {
+    "file": "harry/fu-who.mp3",
+    "durationMs": 1860,
+    "hash": "46a33f00"
+   },
+   "fu-really": {
+    "file": "harry/fu-really.mp3",
+    "durationMs": 1820,
+    "hash": "a0a56959"
+   },
+   "fu-generally": {
+    "file": "harry/fu-generally.mp3",
+    "durationMs": 3428,
+    "hash": "145b15d9"
+   }
+  },
+  "emily": {
+   "greeting-morning": {
+    "file": "emily/greeting-morning.mp3",
+    "durationMs": 782,
+    "hash": "575b1d3a"
+   },
+   "greeting-welcome": {
+    "file": "emily/greeting-welcome.mp3",
+    "durationMs": 1950,
+    "hash": "9a09b59d"
+   },
+   "thanks": {
+    "file": "emily/thanks.mp3",
+    "durationMs": 1820,
+    "hash": "fa18b162"
+   },
+   "p1-intro": {
+    "file": "emily/p1-intro.mp3",
+    "durationMs": 4172,
+    "hash": "265fa010"
+   },
+   "p2-intro-1": {
+    "file": "emily/p2-intro-1.mp3",
+    "durationMs": 3868,
+    "hash": "7db0ff05"
+   },
+   "p2-intro-2": {
+    "file": "emily/p2-intro-2.mp3",
+    "durationMs": 2622,
+    "hash": "87495fa1"
+   },
+   "p2-intro-3": {
+    "file": "emily/p2-intro-3.mp3",
+    "durationMs": 3822,
+    "hash": "d3204614"
+   },
+   "p2-intro-4": {
+    "file": "emily/p2-intro-4.mp3",
+    "durationMs": 2116,
+    "hash": "bc616740"
+   },
+   "p2-intro-5": {
+    "file": "emily/p2-intro-5.mp3",
+    "durationMs": 1820,
+    "hash": "0517e323"
+   },
+   "p2-start-1": {
+    "file": "emily/p2-start-1.mp3",
+    "durationMs": 1820,
+    "hash": "218a8428"
+   },
+   "p2-start-2": {
+    "file": "emily/p2-start-2.mp3",
+    "durationMs": 3054,
+    "hash": "38cd25e0"
+   },
+   "p2-start-3": {
+    "file": "emily/p2-start-3.mp3",
+    "durationMs": 1820,
+    "hash": "52d62137"
+   },
+   "end-part-1": {
+    "file": "emily/end-part-1.mp3",
+    "durationMs": 2116,
+    "hash": "2924da33"
+   },
+   "end-test": {
+    "file": "emily/end-test.mp3",
+    "durationMs": 2820,
+    "hash": "65e8c214"
+   },
+   "end-part-2": {
+    "file": "emily/end-part-2.mp3",
+    "durationMs": 2276,
+    "hash": "272715a4"
+   },
+   "end-part-3": {
+    "file": "emily/end-part-3.mp3",
+    "durationMs": 1822,
+    "hash": "492989c1"
+   },
+   "p1-intro-name": {
+    "file": "emily/p1-intro-name.mp3",
+    "durationMs": 1998,
+    "hash": "f72e2ac4"
+   },
+   "p1-intro-from": {
+    "file": "emily/p1-intro-from.mp3",
+    "durationMs": 1820,
+    "hash": "c495d2a5"
+   },
+   "p1-intro-occupation": {
+    "file": "emily/p1-intro-occupation.mp3",
+    "durationMs": 2558,
+    "hash": "3abeba63"
+   },
+   "topic-intro-hometown": {
+    "file": "emily/topic-intro-hometown.mp3",
+    "durationMs": 1860,
+    "hash": "d66e06e5"
+   },
+   "p1-hometown-1": {
+    "file": "emily/p1-hometown-1.mp3",
+    "durationMs": 2404,
+    "hash": "306cb19c"
+   },
+   "p1-hometown-2": {
+    "file": "emily/p1-hometown-2.mp3",
+    "durationMs": 1982,
+    "hash": "a5f757f8"
+   },
+   "p1-hometown-4": {
+    "file": "emily/p1-hometown-4.mp3",
+    "durationMs": 1988,
+    "hash": "b11d467d"
+   },
+   "topic-intro-work-study": {
+    "file": "emily/topic-intro-work-study.mp3",
+    "durationMs": 2598,
+    "hash": "a4d87bf5"
+   },
+   "p1-hometown-3": {
+    "file": "emily/p1-hometown-3.mp3",
+    "durationMs": 2638,
+    "hash": "1da16aea"
+   },
+   "p1-workstudy-1": {
+    "file": "emily/p1-workstudy-1.mp3",
+    "durationMs": 3982,
+    "hash": "e8485fb5"
+   },
+   "p1-workstudy-2": {
+    "file": "emily/p1-workstudy-2.mp3",
+    "durationMs": 3902,
+    "hash": "c7f568b3"
+   },
+   "p1-workstudy-4": {
+    "file": "emily/p1-workstudy-4.mp3",
+    "durationMs": 2020,
+    "hash": "f5de89c9"
+   },
+   "p1-workstudy-3": {
+    "file": "emily/p1-workstudy-3.mp3",
+    "durationMs": 2596,
+    "hash": "b7264569"
+   },
+   "topic-intro-home": {
+    "file": "emily/topic-intro-home.mp3",
+    "durationMs": 2180,
+    "hash": "a2a36a6f"
+   },
+   "p1-home-2": {
+    "file": "emily/p1-home-2.mp3",
+    "durationMs": 2542,
+    "hash": "7ffd5b4b"
+   },
+   "p1-home-1": {
+    "file": "emily/p1-home-1.mp3",
+    "durationMs": 2190,
+    "hash": "ad25ffb8"
+   },
+   "p1-home-3": {
+    "file": "emily/p1-home-3.mp3",
+    "durationMs": 2884,
+    "hash": "a5985a25"
+   },
+   "p1-home-4": {
+    "file": "emily/p1-home-4.mp3",
+    "durationMs": 3260,
+    "hash": "f94f1063"
+   },
+   "p1-hobbies-1": {
+    "file": "emily/p1-hobbies-1.mp3",
+    "durationMs": 2660,
+    "hash": "e5ec86e9"
+   },
+   "topic-intro-hobbies": {
+    "file": "emily/topic-intro-hobbies.mp3",
+    "durationMs": 1820,
+    "hash": "5792f8cb"
+   },
+   "p1-hobbies-2": {
+    "file": "emily/p1-hobbies-2.mp3",
+    "durationMs": 2148,
+    "hash": "ca431f9c"
+   },
+   "p1-hobbies-3": {
+    "file": "emily/p1-hobbies-3.mp3",
+    "durationMs": 3500,
+    "hash": "7d6ac475"
+   },
+   "p1-hobbies-4": {
+    "file": "emily/p1-hobbies-4.mp3",
+    "durationMs": 2308,
+    "hash": "183286ae"
+   },
+   "topic-intro-music": {
+    "file": "emily/topic-intro-music.mp3",
+    "durationMs": 1820,
+    "hash": "b206b396"
+   },
+   "p1-music-1": {
+    "file": "emily/p1-music-1.mp3",
+    "durationMs": 2756,
+    "hash": "ab77ff8b"
+   },
+   "p1-music-3": {
+    "file": "emily/p1-music-3.mp3",
+    "durationMs": 1902,
+    "hash": "f4161fcf"
+   },
+   "p1-music-2": {
+    "file": "emily/p1-music-2.mp3",
+    "durationMs": 1870,
+    "hash": "3b41658f"
+   },
+   "p1-music-4": {
+    "file": "emily/p1-music-4.mp3",
+    "durationMs": 2916,
+    "hash": "c131e43d"
+   },
+   "topic-intro-food": {
+    "file": "emily/topic-intro-food.mp3",
+    "durationMs": 2062,
+    "hash": "3a6dfc82"
+   },
+   "p1-food-1": {
+    "file": "emily/p1-food-1.mp3",
+    "durationMs": 2468,
+    "hash": "5040ce0a"
+   },
+   "p1-food-2": {
+    "file": "emily/p1-food-2.mp3",
+    "durationMs": 2372,
+    "hash": "eec7e7b9"
+   },
+   "p1-food-4": {
+    "file": "emily/p1-food-4.mp3",
+    "durationMs": 2366,
+    "hash": "ad746555"
+   },
+   "p1-food-3": {
+    "file": "emily/p1-food-3.mp3",
+    "durationMs": 3822,
+    "hash": "801d47fb"
+   },
+   "topic-intro-weather": {
+    "file": "emily/topic-intro-weather.mp3",
+    "durationMs": 1820,
+    "hash": "99aa737a"
+   },
+   "p1-weather-2": {
+    "file": "emily/p1-weather-2.mp3",
+    "durationMs": 2308,
+    "hash": "99967cce"
+   },
+   "p1-weather-1": {
+    "file": "emily/p1-weather-1.mp3",
+    "durationMs": 2916,
+    "hash": "834a6671"
+   },
+   "p1-weather-4": {
+    "file": "emily/p1-weather-4.mp3",
+    "durationMs": 2702,
+    "hash": "98b9411e"
+   },
+   "p1-weather-3": {
+    "file": "emily/p1-weather-3.mp3",
+    "durationMs": 2596,
+    "hash": "a575b9e3"
+   },
+   "topic-intro-sport": {
+    "file": "emily/topic-intro-sport.mp3",
+    "durationMs": 2622,
+    "hash": "ffedee3c"
+   },
+   "p1-sport-1": {
+    "file": "emily/p1-sport-1.mp3",
+    "durationMs": 1988,
+    "hash": "0008f567"
+   },
+   "p1-sport-3": {
+    "file": "emily/p1-sport-3.mp3",
+    "durationMs": 3038,
+    "hash": "6c82babb"
+   },
+   "p1-sport-2": {
+    "file": "emily/p1-sport-2.mp3",
+    "durationMs": 2276,
+    "hash": "2704087f"
+   },
+   "p1-sport-4": {
+    "file": "emily/p1-sport-4.mp3",
+    "durationMs": 2660,
+    "hash": "7a105584"
+   },
+   "p1-reading-1": {
+    "file": "emily/p1-reading-1.mp3",
+    "durationMs": 2500,
+    "hash": "6c19ce39"
+   },
+   "topic-intro-reading": {
+    "file": "emily/topic-intro-reading.mp3",
+    "durationMs": 2052,
+    "hash": "422541b7"
+   },
+   "p1-reading-2": {
+    "file": "emily/p1-reading-2.mp3",
+    "durationMs": 3172,
+    "hash": "6d495663"
+   },
+   "p1-reading-3": {
+    "file": "emily/p1-reading-3.mp3",
+    "durationMs": 2852,
+    "hash": "9d30f9c8"
+   },
+   "p1-reading-4": {
+    "file": "emily/p1-reading-4.mp3",
+    "durationMs": 2254,
+    "hash": "edfdc6a0"
+   },
+   "topic-intro-technology": {
+    "file": "emily/topic-intro-technology.mp3",
+    "durationMs": 2212,
+    "hash": "2c1d002b"
+   },
+   "p1-technology-1": {
+    "file": "emily/p1-technology-1.mp3",
+    "durationMs": 2564,
+    "hash": "421af8ad"
+   },
+   "p1-technology-2": {
+    "file": "emily/p1-technology-2.mp3",
+    "durationMs": 2084,
+    "hash": "983f085c"
+   },
+   "p1-technology-4": {
+    "file": "emily/p1-technology-4.mp3",
+    "durationMs": 2980,
+    "hash": "1c7bd8bc"
+   },
+   "p1-technology-3": {
+    "file": "emily/p1-technology-3.mp3",
+    "durationMs": 2116,
+    "hash": "2aedc08b"
+   },
+   "p1-travel-1": {
+    "file": "emily/p1-travel-1.mp3",
+    "durationMs": 1820,
+    "hash": "b3cc4401"
+   },
+   "topic-intro-travel": {
+    "file": "emily/topic-intro-travel.mp3",
+    "durationMs": 1820,
+    "hash": "4ed8e33d"
+   },
+   "p1-travel-2": {
+    "file": "emily/p1-travel-2.mp3",
+    "durationMs": 1988,
+    "hash": "f4a71d38"
+   },
+   "p1-travel-3": {
+    "file": "emily/p1-travel-3.mp3",
+    "durationMs": 2908,
+    "hash": "d540da30"
+   },
+   "p1-travel-4": {
+    "file": "emily/p1-travel-4.mp3",
+    "durationMs": 3100,
+    "hash": "79272f99"
+   },
+   "topic-intro-friends": {
+    "file": "emily/topic-intro-friends.mp3",
+    "durationMs": 2148,
+    "hash": "7e7d9964"
+   },
+   "p1-friends-1": {
+    "file": "emily/p1-friends-1.mp3",
+    "durationMs": 1860,
+    "hash": "b89b10d1"
+   },
+   "p1-friends-3": {
+    "file": "emily/p1-friends-3.mp3",
+    "durationMs": 2692,
+    "hash": "24b0a4f7"
+   },
+   "p1-friends-2": {
+    "file": "emily/p1-friends-2.mp3",
+    "durationMs": 1820,
+    "hash": "cd38fa5c"
+   },
+   "p1-friends-4": {
+    "file": "emily/p1-friends-4.mp3",
+    "durationMs": 2404,
+    "hash": "d6c9e810"
+   },
+   "p1-shopping-1": {
+    "file": "emily/p1-shopping-1.mp3",
+    "durationMs": 1820,
+    "hash": "983b13db"
+   },
+   "topic-intro-shopping": {
+    "file": "emily/topic-intro-shopping.mp3",
+    "durationMs": 1820,
+    "hash": "80527a01"
+   },
+   "p1-shopping-2": {
+    "file": "emily/p1-shopping-2.mp3",
+    "durationMs": 3076,
+    "hash": "380b2e6e"
+   },
+   "p1-shopping-3": {
+    "file": "emily/p1-shopping-3.mp3",
+    "durationMs": 2382,
+    "hash": "edebd046"
+   },
+   "p1-shopping-4": {
+    "file": "emily/p1-shopping-4.mp3",
+    "durationMs": 3470,
+    "hash": "b8c11d64"
+   },
+   "topic-intro-transport": {
+    "file": "emily/topic-intro-transport.mp3",
+    "durationMs": 2084,
+    "hash": "62ad7a9c"
+   },
+   "p1-transport-2": {
+    "file": "emily/p1-transport-2.mp3",
+    "durationMs": 2532,
+    "hash": "4857c8d3"
+   },
+   "p1-transport-1": {
+    "file": "emily/p1-transport-1.mp3",
+    "durationMs": 3524,
+    "hash": "e07817ee"
+   },
+   "p1-transport-3": {
+    "file": "emily/p1-transport-3.mp3",
+    "durationMs": 3486,
+    "hash": "7d6b1fc0"
+   },
+   "p1-transport-4": {
+    "file": "emily/p1-transport-4.mp3",
+    "durationMs": 3564,
+    "hash": "2e2f921c"
+   },
+   "topic-intro-daily-routine": {
+    "file": "emily/topic-intro-daily-routine.mp3",
+    "durationMs": 2212,
+    "hash": "c1cb05fb"
+   },
+   "p1-routine-1": {
+    "file": "emily/p1-routine-1.mp3",
+    "durationMs": 2276,
+    "hash": "15dd3899"
+   },
+   "p1-routine-2": {
+    "file": "emily/p1-routine-2.mp3",
+    "durationMs": 2372,
+    "hash": "bec854af"
+   },
+   "p1-routine-4": {
+    "file": "emily/p1-routine-4.mp3",
+    "durationMs": 2862,
+    "hash": "5df67242"
+   },
+   "p1-routine-3": {
+    "file": "emily/p1-routine-3.mp3",
+    "durationMs": 3884,
+    "hash": "a51f7ddc"
+   },
+   "p2-place-liked-r1": {
+    "file": "emily/p2-place-liked-r1.mp3",
+    "durationMs": 1820,
+    "hash": "9359c449"
+   },
+   "p2-topic-place-liked": {
+    "file": "emily/p2-topic-place-liked.mp3",
+    "durationMs": 3524,
+    "hash": "17858714"
+   },
+   "p2-place-liked-r2": {
+    "file": "emily/p2-place-liked-r2.mp3",
+    "durationMs": 2244,
+    "hash": "7843730e"
+   },
+   "p3-intro-general": {
+    "file": "emily/p3-intro-general.mp3",
+    "durationMs": 3748,
+    "hash": "975976a1"
+   },
+   "p3-intro-place-liked": {
+    "file": "emily/p3-intro-place-liked.mp3",
+    "durationMs": 2980,
+    "hash": "1abf5172"
+   },
+   "p3only-intro-place-liked": {
+    "file": "emily/p3only-intro-place-liked.mp3",
+    "durationMs": 3916,
+    "hash": "c436be8a"
+   },
+   "p3-sub-place-liked-tourism": {
+    "file": "emily/p3-sub-place-liked-tourism.mp3",
+    "durationMs": 1820,
+    "hash": "ac8d57e4"
+   },
+   "p3-place-liked-tourism-1": {
+    "file": "emily/p3-place-liked-tourism-1.mp3",
+    "durationMs": 5022,
+    "hash": "092b9f8b"
+   },
+   "p3only-ask": {
+    "file": "emily/p3only-ask.mp3",
+    "durationMs": 2724,
+    "hash": "74430190"
+   },
+   "p3-place-liked-tourism-2": {
+    "file": "emily/p3-place-liked-tourism-2.mp3",
+    "durationMs": 2724,
+    "hash": "2174487c"
+   },
+   "p3-place-liked-tourism-3": {
+    "file": "emily/p3-place-liked-tourism-3.mp3",
+    "durationMs": 3214,
+    "hash": "a47c8888"
+   },
+   "p3-sub-place-liked-heritage": {
+    "file": "emily/p3-sub-place-liked-heritage.mp3",
+    "durationMs": 2308,
+    "hash": "959306ba"
+   },
+   "p3-place-liked-tourism-4": {
+    "file": "emily/p3-place-liked-tourism-4.mp3",
+    "durationMs": 4076,
+    "hash": "914e9125"
+   },
+   "p3-place-liked-heritage-1": {
+    "file": "emily/p3-place-liked-heritage-1.mp3",
+    "durationMs": 2820,
+    "hash": "5d28c901"
+   },
+   "p3-place-liked-heritage-2": {
+    "file": "emily/p3-place-liked-heritage-2.mp3",
+    "durationMs": 3212,
+    "hash": "075c3c13"
+   },
+   "p2-topic-person-admire": {
+    "file": "emily/p2-topic-person-admire.mp3",
+    "durationMs": 2340,
+    "hash": "a275763e"
+   },
+   "p2-person-admire-r1": {
+    "file": "emily/p2-person-admire-r1.mp3",
+    "durationMs": 1820,
+    "hash": "80c40908"
+   },
+   "p3-place-liked-heritage-3": {
+    "file": "emily/p3-place-liked-heritage-3.mp3",
+    "durationMs": 4510,
+    "hash": "33d72d35"
+   },
+   "p3-intro-person-admire": {
+    "file": "emily/p3-intro-person-admire.mp3",
+    "durationMs": 2116,
+    "hash": "7eefdb4c"
+   },
+   "p3only-intro-person-admire": {
+    "file": "emily/p3only-intro-person-admire.mp3",
+    "durationMs": 3278,
+    "hash": "a3d66a54"
+   },
+   "p3-sub-person-admire-role-models": {
+    "file": "emily/p3-sub-person-admire-role-models.mp3",
+    "durationMs": 1820,
+    "hash": "a2fcf5b1"
+   },
+   "p3-person-admire-rolemodels-1": {
+    "file": "emily/p3-person-admire-rolemodels-1.mp3",
+    "durationMs": 3116,
+    "hash": "1ea7a77e"
+   },
+   "p3-person-admire-rolemodels-2": {
+    "file": "emily/p3-person-admire-rolemodels-2.mp3",
+    "durationMs": 3996,
+    "hash": "00f9df8d"
+   },
+   "p3-person-admire-rolemodels-3": {
+    "file": "emily/p3-person-admire-rolemodels-3.mp3",
+    "durationMs": 3612,
+    "hash": "0f260458"
+   },
+   "p3-sub-person-admire-success": {
+    "file": "emily/p3-sub-person-admire-success.mp3",
+    "durationMs": 1820,
+    "hash": "55f74cbe"
+   },
+   "p3-person-admire-success-1": {
+    "file": "emily/p3-person-admire-success-1.mp3",
+    "durationMs": 3678,
+    "hash": "fef9c9e1"
+   },
+   "p3-person-admire-success-2": {
+    "file": "emily/p3-person-admire-success-2.mp3",
+    "durationMs": 2980,
+    "hash": "15fb5d0a"
+   },
+   "p3-person-admire-success-3": {
+    "file": "emily/p3-person-admire-success-3.mp3",
+    "durationMs": 3612,
+    "hash": "362fb3e5"
+   },
+   "p2-object-useful-r1": {
+    "file": "emily/p2-object-useful-r1.mp3",
+    "durationMs": 1918,
+    "hash": "3955bbf0"
+   },
+   "p3-person-admire-success-4": {
+    "file": "emily/p3-person-admire-success-4.mp3",
+    "durationMs": 3452,
+    "hash": "099f9818"
+   },
+   "p2-topic-object-useful": {
+    "file": "emily/p2-topic-object-useful.mp3",
+    "durationMs": 3916,
+    "hash": "64a6efb3"
+   },
+   "p3-intro-object-useful": {
+    "file": "emily/p3-intro-object-useful.mp3",
+    "durationMs": 2340,
+    "hash": "4f813d5b"
+   },
+   "p3-sub-object-useful-consumerism": {
+    "file": "emily/p3-sub-object-useful-consumerism.mp3",
+    "durationMs": 2244,
+    "hash": "a2c22958"
+   },
+   "p3only-intro-object-useful": {
+    "file": "emily/p3only-intro-object-useful.mp3",
+    "durationMs": 3372,
+    "hash": "95f7bd33"
+   },
+   "p3-object-useful-consumerism-1": {
+    "file": "emily/p3-object-useful-consumerism-1.mp3",
+    "durationMs": 3038,
+    "hash": "feb656fc"
+   },
+   "p3-object-useful-consumerism-3": {
+    "file": "emily/p3-object-useful-consumerism-3.mp3",
+    "durationMs": 2756,
+    "hash": "9e3ea68a"
+   },
+   "p3-sub-object-useful-design": {
+    "file": "emily/p3-sub-object-useful-design.mp3",
+    "durationMs": 1820,
+    "hash": "7217994f"
+   },
+   "p3-object-useful-consumerism-2": {
+    "file": "emily/p3-object-useful-consumerism-2.mp3",
+    "durationMs": 3452,
+    "hash": "7ed24e01"
+   },
+   "p3-object-useful-design-1": {
+    "file": "emily/p3-object-useful-design-1.mp3",
+    "durationMs": 1966,
+    "hash": "c95eb6c4"
+   },
+   "p3-object-useful-design-2": {
+    "file": "emily/p3-object-useful-design-2.mp3",
+    "durationMs": 2510,
+    "hash": "21192e76"
+   },
+   "p3-object-useful-design-3": {
+    "file": "emily/p3-object-useful-design-3.mp3",
+    "durationMs": 3884,
+    "hash": "a5d071a7"
+   },
+   "p2-celebration-r1": {
+    "file": "emily/p2-celebration-r1.mp3",
+    "durationMs": 2638,
+    "hash": "3b817b0e"
+   },
+   "p3-intro-celebration": {
+    "file": "emily/p3-intro-celebration.mp3",
+    "durationMs": 2342,
+    "hash": "a9e339f9"
+   },
+   "p2-topic-celebration": {
+    "file": "emily/p2-topic-celebration.mp3",
+    "durationMs": 3108,
+    "hash": "f37ac665"
+   },
+   "p3only-intro-celebration": {
+    "file": "emily/p3only-intro-celebration.mp3",
+    "durationMs": 3772,
+    "hash": "ca05d481"
+   },
+   "p3-sub-celebration-traditions": {
+    "file": "emily/p3-sub-celebration-traditions.mp3",
+    "durationMs": 1820,
+    "hash": "15639de2"
+   },
+   "p3-celebration-traditions-1": {
+    "file": "emily/p3-celebration-traditions-1.mp3",
+    "durationMs": 3516,
+    "hash": "d02cb2da"
+   },
+   "p3-celebration-traditions-2": {
+    "file": "emily/p3-celebration-traditions-2.mp3",
+    "durationMs": 3102,
+    "hash": "de5ff755"
+   },
+   "p3-sub-celebration-family-events": {
+    "file": "emily/p3-sub-celebration-family-events.mp3",
+    "durationMs": 2180,
+    "hash": "b7ca11b4"
+   },
+   "p3-celebration-traditions-3": {
+    "file": "emily/p3-celebration-traditions-3.mp3",
+    "durationMs": 3516,
+    "hash": "9fc53356"
+   },
+   "p3-celebration-family-3": {
+    "file": "emily/p3-celebration-family-3.mp3",
+    "durationMs": 3740,
+    "hash": "a5db7b79"
+   },
+   "p3-celebration-family-2": {
+    "file": "emily/p3-celebration-family-2.mp3",
+    "durationMs": 3716,
+    "hash": "a980f3ce"
+   },
+   "p3-celebration-family-1": {
+    "file": "emily/p3-celebration-family-1.mp3",
+    "durationMs": 3332,
+    "hash": "87db5002"
+   },
+   "p3-intro-skill-learned": {
+    "file": "emily/p3-intro-skill-learned.mp3",
+    "durationMs": 2702,
+    "hash": "6eea57c3"
+   },
+   "p2-skill-learned-r1": {
+    "file": "emily/p2-skill-learned-r1.mp3",
+    "durationMs": 2052,
+    "hash": "b6f309c9"
+   },
+   "p2-topic-skill-learned": {
+    "file": "emily/p2-topic-skill-learned.mp3",
+    "durationMs": 3804,
+    "hash": "3a6813d4"
+   },
+   "p3-sub-skill-learned-learning": {
+    "file": "emily/p3-sub-skill-learned-learning.mp3",
+    "durationMs": 2020,
+    "hash": "d476a7f6"
+   },
+   "p3-skill-learned-learning-1": {
+    "file": "emily/p3-skill-learned-learning-1.mp3",
+    "durationMs": 4300,
+    "hash": "b5cb1d9c"
+   },
+   "p3only-intro-skill-learned": {
+    "file": "emily/p3only-intro-skill-learned.mp3",
+    "durationMs": 3964,
+    "hash": "88034b6b"
+   },
+   "p3-skill-learned-learning-2": {
+    "file": "emily/p3-skill-learned-learning-2.mp3",
+    "durationMs": 4508,
+    "hash": "d91e7d70"
+   },
+   "p3-skill-learned-learning-3": {
+    "file": "emily/p3-skill-learned-learning-3.mp3",
+    "durationMs": 2764,
+    "hash": "e04ebc2b"
+   },
+   "p3-sub-skill-learned-work-skills": {
+    "file": "emily/p3-sub-skill-learned-work-skills.mp3",
+    "durationMs": 2308,
+    "hash": "dcd894e5"
+   },
+   "p3-skill-learned-workskills-1": {
+    "file": "emily/p3-skill-learned-workskills-1.mp3",
+    "durationMs": 3932,
+    "hash": "e74dde6d"
+   },
+   "p3-skill-learned-workskills-2": {
+    "file": "emily/p3-skill-learned-workskills-2.mp3",
+    "durationMs": 2884,
+    "hash": "b738913a"
+   },
+   "p3-skill-learned-workskills-4": {
+    "file": "emily/p3-skill-learned-workskills-4.mp3",
+    "durationMs": 3588,
+    "hash": "23ea0bce"
+   },
+   "p3-skill-learned-workskills-3": {
+    "file": "emily/p3-skill-learned-workskills-3.mp3",
+    "durationMs": 3710,
+    "hash": "7e6101e1"
+   },
+   "p2-book-film-r1": {
+    "file": "emily/p2-book-film-r1.mp3",
+    "durationMs": 1828,
+    "hash": "cb869346"
+   },
+   "p2-topic-book-film": {
+    "file": "emily/p2-topic-book-film.mp3",
+    "durationMs": 4236,
+    "hash": "4522ffad"
+   },
+   "p3-intro-book-film": {
+    "file": "emily/p3-intro-book-film.mp3",
+    "durationMs": 2308,
+    "hash": "98eb5cf2"
+   },
+   "p3-sub-book-film-storytelling": {
+    "file": "emily/p3-sub-book-film-storytelling.mp3",
+    "durationMs": 2116,
+    "hash": "82be1a7b"
+   },
+   "p3only-intro-book-film": {
+    "file": "emily/p3only-intro-book-film.mp3",
+    "durationMs": 4092,
+    "hash": "2714e33a"
+   },
+   "p3-book-film-storytelling-1": {
+    "file": "emily/p3-book-film-storytelling-1.mp3",
+    "durationMs": 2980,
+    "hash": "06b31ada"
+   },
+   "p3-book-film-storytelling-2": {
+    "file": "emily/p3-book-film-storytelling-2.mp3",
+    "durationMs": 3332,
+    "hash": "4e147df3"
+   },
+   "p3-book-film-storytelling-3": {
+    "file": "emily/p3-book-film-storytelling-3.mp3",
+    "durationMs": 3340,
+    "hash": "de886392"
+   },
+   "p3-sub-book-film-media-habits": {
+    "file": "emily/p3-sub-book-film-media-habits.mp3",
+    "durationMs": 2244,
+    "hash": "cea51334"
+   },
+   "p3-book-film-media-2": {
+    "file": "emily/p3-book-film-media-2.mp3",
+    "durationMs": 2756,
+    "hash": "a690e0ca"
+   },
+   "p3-book-film-media-1": {
+    "file": "emily/p3-book-film-media-1.mp3",
+    "durationMs": 3100,
+    "hash": "2f250f37"
+   },
+   "p3-book-film-media-3": {
+    "file": "emily/p3-book-film-media-3.mp3",
+    "durationMs": 2820,
+    "hash": "2fe496ae"
+   },
+   "p2-journey-r1": {
+    "file": "emily/p2-journey-r1.mp3",
+    "durationMs": 2084,
+    "hash": "ca1fd709"
+   },
+   "p2-topic-journey": {
+    "file": "emily/p2-topic-journey.mp3",
+    "durationMs": 3516,
+    "hash": "73a522d6"
+   },
+   "p3-intro-journey": {
+    "file": "emily/p3-intro-journey.mp3",
+    "durationMs": 1924,
+    "hash": "e5a95369"
+   },
+   "p3only-intro-journey": {
+    "file": "emily/p3only-intro-journey.mp3",
+    "durationMs": 3100,
+    "hash": "8e416991"
+   },
+   "p3-sub-journey-commuting": {
+    "file": "emily/p3-sub-journey-commuting.mp3",
+    "durationMs": 1988,
+    "hash": "f628c6dc"
+   },
+   "p3-journey-commuting-1": {
+    "file": "emily/p3-journey-commuting-1.mp3",
+    "durationMs": 4782,
+    "hash": "f857dfe0"
+   },
+   "p3-journey-commuting-2": {
+    "file": "emily/p3-journey-commuting-2.mp3",
+    "durationMs": 2820,
+    "hash": "3b5c01b6"
+   },
+   "p3-journey-commuting-3": {
+    "file": "emily/p3-journey-commuting-3.mp3",
+    "durationMs": 3204,
+    "hash": "a4d6fe79"
+   },
+   "p3-sub-journey-long-distance": {
+    "file": "emily/p3-sub-journey-long-distance.mp3",
+    "durationMs": 2500,
+    "hash": "6227478f"
+   },
+   "p3-journey-longdistance-1": {
+    "file": "emily/p3-journey-longdistance-1.mp3",
+    "durationMs": 3980,
+    "hash": "b82ed176"
+   },
+   "p3-journey-longdistance-3": {
+    "file": "emily/p3-journey-longdistance-3.mp3",
+    "durationMs": 2756,
+    "hash": "88919760"
+   },
+   "p3-journey-longdistance-2": {
+    "file": "emily/p3-journey-longdistance-2.mp3",
+    "durationMs": 3950,
+    "hash": "14115a85"
+   },
+   "p2-decision-r1": {
+    "file": "emily/p2-decision-r1.mp3",
+    "durationMs": 2180,
+    "hash": "1a5406d8"
+   },
+   "p2-topic-decision": {
+    "file": "emily/p2-topic-decision.mp3",
+    "durationMs": 3102,
+    "hash": "61d6870c"
+   },
+   "p3-intro-decision": {
+    "file": "emily/p3-intro-decision.mp3",
+    "durationMs": 1820,
+    "hash": "9ddf8c63"
+   },
+   "p3only-intro-decision": {
+    "file": "emily/p3only-intro-decision.mp3",
+    "durationMs": 3388,
+    "hash": "a75a8a9b"
+   },
+   "p3-sub-decision-choices": {
+    "file": "emily/p3-sub-decision-choices.mp3",
+    "durationMs": 2276,
+    "hash": "0500415e"
+   },
+   "p3-decision-choices-1": {
+    "file": "emily/p3-decision-choices-1.mp3",
+    "durationMs": 2596,
+    "hash": "b2c5d9ae"
+   },
+   "p3-decision-choices-2": {
+    "file": "emily/p3-decision-choices-2.mp3",
+    "durationMs": 3822,
+    "hash": "1266c17a"
+   },
+   "p3-decision-choices-3": {
+    "file": "emily/p3-decision-choices-3.mp3",
+    "durationMs": 3204,
+    "hash": "e1a1993d"
+   },
+   "p3-sub-decision-advice": {
+    "file": "emily/p3-sub-decision-advice.mp3",
+    "durationMs": 1820,
+    "hash": "29f97101"
+   },
+   "p3-decision-advice-2": {
+    "file": "emily/p3-decision-advice-2.mp3",
+    "durationMs": 2094,
+    "hash": "197ac2a0"
+   },
+   "p3-decision-advice-1": {
+    "file": "emily/p3-decision-advice-1.mp3",
+    "durationMs": 3358,
+    "hash": "1bdf46dc"
+   },
+   "p3-decision-advice-3": {
+    "file": "emily/p3-decision-advice-3.mp3",
+    "durationMs": 4062,
+    "hash": "5a20b9ec"
+   },
+   "p2-topic-building": {
+    "file": "emily/p2-topic-building.mp3",
+    "durationMs": 3172,
+    "hash": "e6fb14a6"
+   },
+   "p2-building-r1": {
+    "file": "emily/p2-building-r1.mp3",
+    "durationMs": 1820,
+    "hash": "e4afc1ef"
+   },
+   "p3-intro-building": {
+    "file": "emily/p3-intro-building.mp3",
+    "durationMs": 3500,
+    "hash": "be88f867"
+   },
+   "p3-sub-building-architecture": {
+    "file": "emily/p3-sub-building-architecture.mp3",
+    "durationMs": 2180,
+    "hash": "131ffb88"
+   },
+   "p3-building-architecture-1": {
+    "file": "emily/p3-building-architecture-1.mp3",
+    "durationMs": 3428,
+    "hash": "c85d1bc6"
+   },
+   "p3only-intro-building": {
+    "file": "emily/p3only-intro-building.mp3",
+    "durationMs": 4044,
+    "hash": "f373341f"
+   },
+   "p3-building-architecture-2": {
+    "file": "emily/p3-building-architecture-2.mp3",
+    "durationMs": 3532,
+    "hash": "bbcf559d"
+   },
+   "p3-sub-building-city-life": {
+    "file": "emily/p3-sub-building-city-life.mp3",
+    "durationMs": 2276,
+    "hash": "e2a2a1a2"
+   },
+   "p3-building-citylife-1": {
+    "file": "emily/p3-building-citylife-1.mp3",
+    "durationMs": 2500,
+    "hash": "f7970fc3"
+   },
+   "p3-building-architecture-3": {
+    "file": "emily/p3-building-architecture-3.mp3",
+    "durationMs": 3580,
+    "hash": "287507c2"
+   },
+   "p3-building-citylife-3": {
+    "file": "emily/p3-building-citylife-3.mp3",
+    "durationMs": 3532,
+    "hash": "3b12ab01"
+   },
+   "p3-building-citylife-2": {
+    "file": "emily/p3-building-citylife-2.mp3",
+    "durationMs": 3268,
+    "hash": "e9a5c041"
+   },
+   "p2-topic-helped-someone": {
+    "file": "emily/p2-topic-helped-someone.mp3",
+    "durationMs": 3172,
+    "hash": "195690da"
+   },
+   "p3only-intro-helped-someone": {
+    "file": "emily/p3only-intro-helped-someone.mp3",
+    "durationMs": 5068,
+    "hash": "0179378a"
+   },
+   "p2-helped-someone-r1": {
+    "file": "emily/p2-helped-someone-r1.mp3",
+    "durationMs": 1988,
+    "hash": "ca31f844"
+   },
+   "p3-intro-helped-someone": {
+    "file": "emily/p3-intro-helped-someone.mp3",
+    "durationMs": 2180,
+    "hash": "727cd842"
+   },
+   "p3-sub-helped-someone-volunteering": {
+    "file": "emily/p3-sub-helped-someone-volunteering.mp3",
+    "durationMs": 2020,
+    "hash": "d157292f"
+   },
+   "p3-helped-volunteering-1": {
+    "file": "emily/p3-helped-volunteering-1.mp3",
+    "durationMs": 2564,
+    "hash": "5a806bbe"
+   },
+   "p3-helped-volunteering-2": {
+    "file": "emily/p3-helped-volunteering-2.mp3",
+    "durationMs": 2542,
+    "hash": "c798b51c"
+   },
+   "p3-helped-volunteering-3": {
+    "file": "emily/p3-helped-volunteering-3.mp3",
+    "durationMs": 3300,
+    "hash": "b133df7f"
+   },
+   "p3-sub-helped-someone-community": {
+    "file": "emily/p3-sub-helped-someone-community.mp3",
+    "durationMs": 1956,
+    "hash": "8043fbc4"
+   },
+   "p3-helped-community-2": {
+    "file": "emily/p3-helped-community-2.mp3",
+    "durationMs": 3204,
+    "hash": "c2827281"
+   },
+   "p3-helped-community-1": {
+    "file": "emily/p3-helped-community-1.mp3",
+    "durationMs": 3204,
+    "hash": "3e48772b"
+   },
+   "p3-helped-community-3": {
+    "file": "emily/p3-helped-community-3.mp3",
+    "durationMs": 4252,
+    "hash": "4ade6b5b"
+   },
+   "p3-helped-community-4": {
+    "file": "emily/p3-helped-community-4.mp3",
+    "durationMs": 3804,
+    "hash": "51e9737c"
+   },
+   "p2-topic-habit": {
+    "file": "emily/p2-topic-habit.mp3",
+    "durationMs": 2654,
+    "hash": "f40c1c86"
+   },
+   "p2-habit-r1": {
+    "file": "emily/p2-habit-r1.mp3",
+    "durationMs": 1828,
+    "hash": "fd4c4ca4"
+   },
+   "p3-intro-habit": {
+    "file": "emily/p3-intro-habit.mp3",
+    "durationMs": 2596,
+    "hash": "0839991a"
+   },
+   "p3only-intro-habit": {
+    "file": "emily/p3only-intro-habit.mp3",
+    "durationMs": 3708,
+    "hash": "6e82a932"
+   },
+   "p3-sub-habit-healthy-living": {
+    "file": "emily/p3-sub-habit-healthy-living.mp3",
+    "durationMs": 2438,
+    "hash": "6c869aef"
+   },
+   "p3-habit-health-2": {
+    "file": "emily/p3-habit-health-2.mp3",
+    "durationMs": 2980,
+    "hash": "f413c8b9"
+   },
+   "p3-habit-health-1": {
+    "file": "emily/p3-habit-health-1.mp3",
+    "durationMs": 3900,
+    "hash": "722243b4"
+   },
+   "p3-habit-health-3": {
+    "file": "emily/p3-habit-health-3.mp3",
+    "durationMs": 4876,
+    "hash": "72a1e97c"
+   },
+   "p3-sub-habit-screen-time": {
+    "file": "emily/p3-sub-habit-screen-time.mp3",
+    "durationMs": 1820,
+    "hash": "34ea78d0"
+   },
+   "p3-habit-screen-1": {
+    "file": "emily/p3-habit-screen-1.mp3",
+    "durationMs": 3076,
+    "hash": "86dcefa7"
+   },
+   "p3-habit-screen-3": {
+    "file": "emily/p3-habit-screen-3.mp3",
+    "durationMs": 2852,
+    "hash": "ce90e697"
+   },
+   "p3-habit-screen-2": {
+    "file": "emily/p3-habit-screen-2.mp3",
+    "durationMs": 2788,
+    "hash": "ce329453"
+   },
+   "p2-topic-technology-item": {
+    "file": "emily/p2-topic-technology-item.mp3",
+    "durationMs": 4732,
+    "hash": "ffcab8b9"
+   },
+   "p2-technology-item-r1": {
+    "file": "emily/p2-technology-item-r1.mp3",
+    "durationMs": 2660,
+    "hash": "cea18510"
+   },
+   "p3-intro-technology-item": {
+    "file": "emily/p3-intro-technology-item.mp3",
+    "durationMs": 2286,
+    "hash": "36dfd6c4"
+   },
+   "p3only-intro-technology-item": {
+    "file": "emily/p3only-intro-technology-item.mp3",
+    "durationMs": 3564,
+    "hash": "3b9ca9ec"
+   },
+   "p3-sub-technology-item-tech-society": {
+    "file": "emily/p3-sub-technology-item-tech-society.mp3",
+    "durationMs": 3172,
+    "hash": "8194df02"
+   },
+   "p3-techitem-society-2": {
+    "file": "emily/p3-techitem-society-2.mp3",
+    "durationMs": 3644,
+    "hash": "4bd9f65e"
+   },
+   "p3-techitem-society-1": {
+    "file": "emily/p3-techitem-society-1.mp3",
+    "durationMs": 4348,
+    "hash": "c12bbed2"
+   },
+   "p3-techitem-society-3": {
+    "file": "emily/p3-techitem-society-3.mp3",
+    "durationMs": 3694,
+    "hash": "e1b215a6"
+   },
+   "p3-sub-technology-item-tech-work": {
+    "file": "emily/p3-sub-technology-item-tech-work.mp3",
+    "durationMs": 2948,
+    "hash": "b5caef95"
+   },
+   "p3-techitem-work-1": {
+    "file": "emily/p3-techitem-work-1.mp3",
+    "durationMs": 3230,
+    "hash": "34a10559"
+   },
+   "p3-techitem-work-2": {
+    "file": "emily/p3-techitem-work-2.mp3",
+    "durationMs": 4124,
+    "hash": "f848f66e"
+   },
+   "p3-techitem-work-3": {
+    "file": "emily/p3-techitem-work-3.mp3",
+    "durationMs": 4780,
+    "hash": "a11c2dca"
+   },
+   "p2-topic-outdoor-activity": {
+    "file": "emily/p2-topic-outdoor-activity.mp3",
+    "durationMs": 3294,
+    "hash": "aeccbb13"
+   },
+   "p3-intro-outdoor-activity": {
+    "file": "emily/p3-intro-outdoor-activity.mp3",
+    "durationMs": 3868,
+    "hash": "b60cdf64"
+   },
+   "p2-outdoor-activity-r1": {
+    "file": "emily/p2-outdoor-activity-r1.mp3",
+    "durationMs": 1988,
+    "hash": "be684db9"
+   },
+   "p3only-intro-outdoor-activity": {
+    "file": "emily/p3only-intro-outdoor-activity.mp3",
+    "durationMs": 3916,
+    "hash": "e8bf2a3c"
+   },
+   "p3-outdoor-nature-1": {
+    "file": "emily/p3-outdoor-nature-1.mp3",
+    "durationMs": 3934,
+    "hash": "3de969fb"
+   },
+   "p3-sub-outdoor-activity-nature": {
+    "file": "emily/p3-sub-outdoor-activity-nature.mp3",
+    "durationMs": 2468,
+    "hash": "630c3552"
+   },
+   "p3-outdoor-nature-2": {
+    "file": "emily/p3-outdoor-nature-2.mp3",
+    "durationMs": 3052,
+    "hash": "b6f1ee62"
+   },
+   "p3-sub-outdoor-activity-leisure": {
+    "file": "emily/p3-sub-outdoor-activity-leisure.mp3",
+    "durationMs": 1820,
+    "hash": "7333434d"
+   },
+   "p3-outdoor-leisure-1": {
+    "file": "emily/p3-outdoor-leisure-1.mp3",
+    "durationMs": 2910,
+    "hash": "e9c85867"
+   },
+   "p3-outdoor-nature-3": {
+    "file": "emily/p3-outdoor-nature-3.mp3",
+    "durationMs": 3532,
+    "hash": "ca648df4"
+   },
+   "p3-outdoor-leisure-2": {
+    "file": "emily/p3-outdoor-leisure-2.mp3",
+    "durationMs": 4622,
+    "hash": "9358ad5d"
+   },
+   "p3-outdoor-leisure-3": {
+    "file": "emily/p3-outdoor-leisure-3.mp3",
+    "durationMs": 4076,
+    "hash": "34ca9e31"
+   },
+   "p2-topic-advice-received": {
+    "file": "emily/p2-topic-advice-received.mp3",
+    "durationMs": 3300,
+    "hash": "35969ac8"
+   },
+   "p2-advice-received-r1": {
+    "file": "emily/p2-advice-received-r1.mp3",
+    "durationMs": 3070,
+    "hash": "89b6fa8a"
+   },
+   "p3-intro-advice-received": {
+    "file": "emily/p3-intro-advice-received.mp3",
+    "durationMs": 2148,
+    "hash": "c6619606"
+   },
+   "p3only-intro-advice-received": {
+    "file": "emily/p3only-intro-advice-received.mp3",
+    "durationMs": 3532,
+    "hash": "1731363e"
+   },
+   "p3-advice-generations-1": {
+    "file": "emily/p3-advice-generations-1.mp3",
+    "durationMs": 3236,
+    "hash": "3d5d3090"
+   },
+   "p3-sub-advice-received-generations": {
+    "file": "emily/p3-sub-advice-received-generations.mp3",
+    "durationMs": 2372,
+    "hash": "cc9525f1"
+   },
+   "p3-advice-generations-2": {
+    "file": "emily/p3-advice-generations-2.mp3",
+    "durationMs": 3502,
+    "hash": "0eac0f2c"
+   },
+   "p3-sub-advice-received-experts": {
+    "file": "emily/p3-sub-advice-received-experts.mp3",
+    "durationMs": 2500,
+    "hash": "732ba184"
+   },
+   "p3-advice-experts-1": {
+    "file": "emily/p3-advice-experts-1.mp3",
+    "durationMs": 4684,
+    "hash": "7fd58832"
+   },
+   "p3-advice-generations-3": {
+    "file": "emily/p3-advice-generations-3.mp3",
+    "durationMs": 2724,
+    "hash": "e12e310c"
+   },
+   "p3-advice-experts-2": {
+    "file": "emily/p3-advice-experts-2.mp3",
+    "durationMs": 3948,
+    "hash": "4f8b7a11"
+   },
+   "p2-topic-future-goal": {
+    "file": "emily/p2-topic-future-goal.mp3",
+    "durationMs": 3788,
+    "hash": "6ef5d7c7"
+   },
+   "p3-advice-experts-3": {
+    "file": "emily/p3-advice-experts-3.mp3",
+    "durationMs": 2756,
+    "hash": "afcc607a"
+   },
+   "p3only-intro-future-goal": {
+    "file": "emily/p3only-intro-future-goal.mp3",
+    "durationMs": 4220,
+    "hash": "255c4c37"
+   },
+   "p2-future-goal-r1": {
+    "file": "emily/p2-future-goal-r1.mp3",
+    "durationMs": 2244,
+    "hash": "5fbc10ff"
+   },
+   "p3-intro-future-goal": {
+    "file": "emily/p3-intro-future-goal.mp3",
+    "durationMs": 2670,
+    "hash": "3b92e2bf"
+   },
+   "p3-sub-future-goal-ambition": {
+    "file": "emily/p3-sub-future-goal-ambition.mp3",
+    "durationMs": 1820,
+    "hash": "abafec26"
+   },
+   "p3-goal-ambition-2": {
+    "file": "emily/p3-goal-ambition-2.mp3",
+    "durationMs": 3364,
+    "hash": "2b762957"
+   },
+   "p3-goal-ambition-1": {
+    "file": "emily/p3-goal-ambition-1.mp3",
+    "durationMs": 2660,
+    "hash": "d495384f"
+   },
+   "p3-goal-ambition-3": {
+    "file": "emily/p3-goal-ambition-3.mp3",
+    "durationMs": 3948,
+    "hash": "cefa24df"
+   },
+   "p3-sub-future-goal-planning": {
+    "file": "emily/p3-sub-future-goal-planning.mp3",
+    "durationMs": 1820,
+    "hash": "599ec0bd"
+   },
+   "p3-goal-planning-1": {
+    "file": "emily/p3-goal-planning-1.mp3",
+    "durationMs": 3492,
+    "hash": "5a052f7f"
+   },
+   "p3-goal-planning-2": {
+    "file": "emily/p3-goal-planning-2.mp3",
+    "durationMs": 3310,
+    "hash": "bb903e9b"
+   },
+   "p3-goal-planning-3": {
+    "file": "emily/p3-goal-planning-3.mp3",
+    "durationMs": 3534,
+    "hash": "76232700"
+   },
+   "fu-why": {
+    "file": "emily/fu-why.mp3",
+    "durationMs": 1820,
+    "hash": "ea9e473f"
+   },
+   "fu-example": {
+    "file": "emily/fu-example.mp3",
+    "durationMs": 1820,
+    "hash": "73dd88b5"
+   },
+   "fu-always": {
+    "file": "emily/fu-always.mp3",
+    "durationMs": 1820,
+    "hash": "f6a86245"
+   },
+   "fu-future": {
+    "file": "emily/fu-future.mp3",
+    "durationMs": 1820,
+    "hash": "8a046458"
+   },
+   "fu-agree": {
+    "file": "emily/fu-agree.mp3",
+    "durationMs": 2052,
+    "hash": "fe04640d"
+   },
+   "fu-explain": {
+    "file": "emily/fu-explain.mp3",
+    "durationMs": 1820,
+    "hash": "2883c4a6"
+   },
+   "fu-mean": {
+    "file": "emily/fu-mean.mp3",
+    "durationMs": 1820,
+    "hash": "a8f8b99f"
+   },
+   "fu-past": {
+    "file": "emily/fu-past.mp3",
+    "durationMs": 1820,
+    "hash": "c41e64db"
+   },
+   "fu-country": {
+    "file": "emily/fu-country.mp3",
+    "durationMs": 1820,
+    "hash": "9bd751c3"
+   },
+   "fu-young-old": {
+    "file": "emily/fu-young-old.mp3",
+    "durationMs": 2948,
+    "hash": "5b88db8f"
+   },
+   "fu-advantages": {
+    "file": "emily/fu-advantages.mp3",
+    "durationMs": 1830,
+    "hash": "df9fc51f"
+   },
+   "fu-disadvantages": {
+    "file": "emily/fu-disadvantages.mp3",
+    "durationMs": 1820,
+    "hash": "539072a8"
+   },
+   "fu-change": {
+    "file": "emily/fu-change.mp3",
+    "durationMs": 1820,
+    "hash": "e728fb3a"
+   },
+   "fu-other-side": {
+    "file": "emily/fu-other-side.mp3",
+    "durationMs": 3966,
+    "hash": "dc42c0ab"
+   },
+   "fu-government": {
+    "file": "emily/fu-government.mp3",
+    "durationMs": 2308,
+    "hash": "87af2626"
+   },
+   "fu-important": {
+    "file": "emily/fu-important.mp3",
+    "durationMs": 1860,
+    "hash": "f98accdf"
+   },
+   "fu-solve": {
+    "file": "emily/fu-solve.mp3",
+    "durationMs": 1820,
+    "hash": "d0dc9486"
+   },
+   "fu-compare": {
+    "file": "emily/fu-compare.mp3",
+    "durationMs": 2308,
+    "hash": "ef199539"
+   },
+   "fu-personally": {
+    "file": "emily/fu-personally.mp3",
+    "durationMs": 1892,
+    "hash": "6241b2ea"
+   },
+   "fu-reasons": {
+    "file": "emily/fu-reasons.mp3",
+    "durationMs": 1820,
+    "hash": "6481b03f"
+   },
+   "fu-effect": {
+    "file": "emily/fu-effect.mp3",
+    "durationMs": 2244,
+    "hash": "c7d5ad54"
+   },
+   "fu-really": {
+    "file": "emily/fu-really.mp3",
+    "durationMs": 1820,
+    "hash": "a0a56959"
+   },
+   "fu-who": {
+    "file": "emily/fu-who.mp3",
+    "durationMs": 2084,
+    "hash": "46a33f00"
+   },
+   "fu-likely": {
+    "file": "emily/fu-likely.mp3",
+    "durationMs": 2020,
+    "hash": "f7036c2e"
+   },
+   "fu-generally": {
+    "file": "emily/fu-generally.mp3",
+    "durationMs": 3172,
+    "hash": "145b15d9"
+   }
+  }
+ }
+}

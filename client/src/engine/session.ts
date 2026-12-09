@@ -64,6 +64,7 @@ let active: ActiveRecording | null = null;
 
 const effects: EngineEffects = {
   speak: (line) => examiner.speak(line),
+  preload: (lines) => examiner.preload(lines),
   cancelSpeech: () => examiner.cancel(),
 
   async startRecording(answerId, { autoStopOnSilence }) {

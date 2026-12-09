@@ -4,6 +4,7 @@
 // whole flow is testable with fake timers.
 import type { AnswerEndedBy } from '@shared/index';
 import { reduce, type EngineEvent, type EngineState } from './machine';
+import type { Line } from './script';
 
 /** Events as sent by callers — the driver stamps `now` itself. */
 type WithoutNow<E> = E extends { now: number } ? Omit<E, 'now'> : E;
@@ -18,7 +19,9 @@ export interface RecordingMedia {
 
 export interface EngineEffects {
   /** Speak one line. Resolves when done, rejects if speech is unavailable. */
-  speak(line: string): Promise<void>;
+  speak(line: Line): Promise<void>;
+  /** Hint: these lines come next — fetch their audio ahead of time. */
+  preload?(lines: Line[]): void;
   cancelSpeech(): void;
   /** Start recording `answerId`. Resolves false if the mic could not start. */
   startRecording(answerId: string, opts: { autoStopOnSilence: boolean }): Promise<boolean>;
@@ -124,6 +127,7 @@ export function createDriver(initial: EngineState, opts: DriverOptions): Driver 
       if (key !== spokenKey) {
         spokenKey = key;
         if (prev.turn.type === 'examiner' && prev.turnSeq !== next.turnSeq) fx.cancelSpeech();
+        fx.preload?.(t.lines.slice(t.index + 1, t.index + 3));
         fx.speak(t.lines[t.index]).then(
           () => {
             if (spokenKey === key) dispatch({ type: 'SPEECH_DONE' });

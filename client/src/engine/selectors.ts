@@ -33,7 +33,12 @@ export const examinerSpeaking = (s: EngineState) => s.turn.type === 'examiner' &
 export function examinerText(s: EngineState): string | null {
   const t = s.turn;
   if (t.type !== 'examiner') return null;
-  return t.fallback ? t.lines.slice(t.index).join(' ') : t.lines[t.index];
+  return t.fallback
+    ? t.lines
+        .slice(t.index)
+        .map((l) => l.text)
+        .join(' ')
+    : t.lines[t.index].text;
 }
 
 export const canRepeat = (s: EngineState) =>

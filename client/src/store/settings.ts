@@ -12,7 +12,9 @@ export interface Settings {
   /** Selected microphone (deviceId from enumerateDevices) or DEFAULT_DEVICE_ID. */
   deviceId: string;
   quality: RecordingQuality;
-  /** SpeechSynthesisVoice.voiceURI, null = first English voice. */
+  /** Pre-rendered examiner voice (public/audio/{id}): 'harry' (male) | 'emily' (female). */
+  examinerVoice: string;
+  /** Fallback browser voice (SpeechSynthesisVoice.voiceURI), null = first English voice. */
   voiceURI: string | null;
   rate: SpeechRate;
   /** 0–1 */
@@ -31,6 +33,7 @@ interface SettingsStore extends Settings {
 export const DEFAULT_SETTINGS: Settings = {
   deviceId: DEFAULT_DEVICE_ID,
   quality: 'standard',
+  examinerVoice: 'harry',
   voiceURI: null,
   rate: 1,
   volume: 1,

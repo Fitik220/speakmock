@@ -16,10 +16,14 @@ import { CheckCircleIcon, CloseIcon, InfoIcon } from './icons';
 import { LevelMeter } from './LevelMeter';
 import { MicBlocked } from './MicBlocked';
 import { MicTest } from './MicTest';
+import { previewVoice, PREVIEW_LINE, stopPreview } from '../engine/examiner';
 import s from './SettingsModal.module.css';
 
-const PREVIEW_TEXT =
-  "Hello. In this part of the test, I'd like to ask you some questions about yourself.";
+/** Pre-rendered examiner voices (public/audio/{id}). */
+const EXAMINER_VOICES = [
+  { id: 'harry', label: 'Male · Harry' },
+  { id: 'emily', label: 'Female · Emily' },
+];
 
 function Toggle({
   label,
@@ -78,7 +82,7 @@ function SettingsBody() {
   const voice = resolveVoice(voices, settings.voiceURI);
 
   // Stop any preview when the modal closes.
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  useEffect(() => stopPreview, []);
 
   const blocked = mic.permission === 'denied' || mic.permission === 'unsupported';
 
@@ -165,40 +169,23 @@ function SettingsBody() {
       </Section>
 
       <Section title="Examiner voice">
-        <label className={s.field}>
-          Voice
-          <select
-            className={s.select}
-            value={voice?.voiceURI ?? ''}
-            disabled={!voices.length}
-            onChange={(e) => settings.set('voiceURI', e.target.value || null)}
-          >
-            {!voices.length && (
-              <option value="">No English voices available in this browser</option>
-            )}
-            {VOICE_GROUPS.map((g) => {
-              const list = voices.filter((v) => voiceGroup(v) === g);
-              if (!list.length) return null;
-              const label =
-                g === 'Other'
-                  ? 'Other English'
-                  : g === 'UK'
-                    ? 'UK English'
-                    : g === 'US'
-                      ? 'US English'
-                      : 'Australian English';
-              return (
-                <optgroup key={g} label={label}>
-                  {list.map((v) => (
-                    <option key={v.voiceURI} value={v.voiceURI}>
-                      {v.name} ({v.lang})
-                    </option>
-                  ))}
-                </optgroup>
-              );
-            })}
-          </select>
-        </label>
+        <div className={s.field}>
+          <span id="examiner-voice-label">Voice</span>
+          <div className={s.pills} role="radiogroup" aria-labelledby="examiner-voice-label">
+            {EXAMINER_VOICES.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                role="radio"
+                aria-checked={settings.examinerVoice === v.id}
+                className={`${s.pill} ${settings.examinerVoice === v.id ? s.pillOn : ''}`}
+                onClick={() => settings.set('examinerVoice', v.id)}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className={s.field}>
           <span id="rate-label">Speaking speed</span>
           <div className={s.pills} role="radiogroup" aria-labelledby="rate-label">
@@ -234,12 +221,67 @@ function SettingsBody() {
         <div className={s.row}>
           <Button
             variant="secondary"
-            disabled={!('speechSynthesis' in window)}
             onClick={() =>
-              speak(PREVIEW_TEXT, { voice, rate: settings.rate, volume: settings.volume })
+              void previewVoice(settings.examinerVoice).then((ok) => {
+                // No audio files (e.g. not built yet) → preview the fallback voice.
+                if (!ok)
+                  speak(PREVIEW_LINE.text, { voice, rate: settings.rate, volume: settings.volume });
+              })
             }
           >
             Preview voice
+          </Button>
+        </div>
+      </Section>
+
+      <Section title="Fallback voice">
+        <span className={s.hint}>
+          The browser's own voice, used only if the examiner's recordings can't be played.
+        </span>
+        <label className={s.field}>
+          Browser voice
+          <select
+            className={s.select}
+            value={voice?.voiceURI ?? ''}
+            disabled={!voices.length}
+            onChange={(e) => settings.set('voiceURI', e.target.value || null)}
+          >
+            {!voices.length && (
+              <option value="">No English voices available in this browser</option>
+            )}
+            {VOICE_GROUPS.map((g) => {
+              const list = voices.filter((v) => voiceGroup(v) === g);
+              if (!list.length) return null;
+              const label =
+                g === 'Other'
+                  ? 'Other English'
+                  : g === 'UK'
+                    ? 'UK English'
+                    : g === 'US'
+                      ? 'US English'
+                      : 'Australian English';
+              return (
+                <optgroup key={g} label={label}>
+                  {list.map((v) => (
+                    <option key={v.voiceURI} value={v.voiceURI}>
+                      {v.name} ({v.lang})
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
+          </select>
+        </label>
+        <div className={s.row}>
+          <Button
+            variant="secondary"
+            disabled={!('speechSynthesis' in window)}
+            onClick={() => {
+              stopPreview();
+              speak(PREVIEW_LINE.text, { voice, rate: settings.rate, volume: settings.volume });
+            }}
+          >
+            Preview browser voice
           </Button>
         </div>
       </Section>

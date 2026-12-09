@@ -3,7 +3,15 @@ import type { TestMode } from '@shared/index';
 import { createDriver, type Driver, type EngineEffects } from './driver';
 import { createSession, reduce, rewind, TIMING, type EngineState, type Stage } from './machine';
 import { bank, buildPlan } from './plan';
-import { MAX_LINE_CHARS, SCRIPT } from './script';
+import { MAX_LINE_CHARS, SCRIPT, type Line } from './script';
+import { allLines } from './lines';
+
+/** Expected examiner lines, matched by text: L(SCRIPT.thanks, 'And where…'). */
+const L = (...xs: (string | Line | readonly Line[])[]) =>
+  xs
+    .flatMap((x) => (typeof x === 'string' ? [x] : 'text' in x ? [x.text] : x.map((l) => l.text)))
+    .map((text) => ({ text }));
+const T = (...xs: (string | Line | readonly Line[])[]) => L(...xs).map((l) => l.text);
 
 const SPEECH_MS = 1000; // fake examiner: every line takes 1 s
 const S = 1000;
@@ -16,7 +24,7 @@ function fakeEffects(opts: { speechFails?: boolean } = {}) {
   const spoken: string[] = [];
   const fx: EngineEffects = {
     speak: vi.fn(
-      (line: string) =>
+      ({ text: line }: Line) =>
         new Promise<void>((res, rej) => {
           spoken.push(line);
           setTimeout(() => (opts.speechFails ? rej(new Error('no voices')) : res()), SPEECH_MS);
@@ -103,27 +111,8 @@ describe('question bank & script', () => {
   });
 
   it('keeps every spoken line short (Chrome cuts long utterances)', () => {
-    const lines: string[] = [
-      ...SCRIPT.greeting,
-      ...SCRIPT.part2Intro,
-      ...SCRIPT.part2Start,
-      ...SCRIPT.endFull,
-      ...bank.part1Intro.map((q) => q.text),
-      ...bank.part1Topics.flatMap((t) => [
-        SCRIPT.topicIntro(t.title),
-        ...t.questions.map((q) => q.text),
-      ]),
-      ...bank.cueCards.flatMap((c) => [
-        SCRIPT.part2Topic(c),
-        ...SCRIPT.part3Intro(c),
-        ...SCRIPT.part3IntroOnly(c),
-        ...c.roundOff.map((q) => q.text),
-        ...c.part3.flatMap((p) => [
-          SCRIPT.subtopicIntro(p.title),
-          ...p.questions.map((q) => q.text),
-        ]),
-      ]),
-    ];
+    const lines = allLines(bank).map((l) => l.text);
+    expect(lines.length).toBeGreaterThan(250);
     lines.forEach((l) => expect(l.length, l).toBeLessThanOrEqual(MAX_LINE_CHARS));
   });
 });
@@ -183,7 +172,7 @@ describe('Part 1', () => {
     expect(s.stage).toBe('intro');
     expect(s.turn).toMatchObject({
       type: 'examiner',
-      lines: [...SCRIPT.greeting, bank.part1Intro[0].text],
+      lines: L(...SCRIPT.greeting, bank.part1Intro[0].text),
     });
   });
 
@@ -201,10 +190,10 @@ describe('Part 1', () => {
     });
     expect(st(d).turn).toMatchObject({
       type: 'examiner',
-      lines: [SCRIPT.thanks, bank.part1Intro[1].text],
+      lines: L(SCRIPT.thanks, bank.part1Intro[1].text),
     });
     await tick(SPEECH_MS);
-    expect(spoken.slice(-2)).toEqual([SCRIPT.thanks, bank.part1Intro[1].text]);
+    expect(spoken.slice(-2)).toEqual(T(SCRIPT.thanks, bank.part1Intro[1].text));
     d.dispose();
   });
 
@@ -240,7 +229,7 @@ describe('Part 1', () => {
     expect(topicStarts.length).toBeGreaterThanOrEqual(2);
     topicStarts.forEach((t) => expect(t).toBeLessThan(TIMING.P1_NEW_TOPIC_BEFORE_MS));
     // Ended with "That is the end of Part 1."
-    expect(st(d).checkpoint.turn).toMatchObject({ lines: SCRIPT.endPart(1) });
+    expect(st(d).checkpoint.turn).toMatchObject({ lines: L(SCRIPT.endPart(1)) });
     d.dispose();
   });
 
@@ -261,7 +250,7 @@ describe('Repeat question', () => {
     d.dispatch({ type: 'ANSWER_START', at: Date.now() });
     await tick(2 * S);
     d.dispatch({ type: 'REPEAT' });
-    expect(st(d).turn).toMatchObject({ type: 'examiner', lines: [bank.part1Intro[0].text] });
+    expect(st(d).turn).toMatchObject({ type: 'examiner', lines: L(bank.part1Intro[0].text) });
     expect(st(d).repeatsUsed).toBe(1);
     await tick(10);
     expect(log).toEqual(['start s1-a1', 'stop s1-a1 keep=false']);
@@ -317,7 +306,7 @@ describe('Part 2', () => {
       part: 'p2',
     });
     expect(st(d).stage).toBe('p2roundoff');
-    expect(st(d).turn).toMatchObject({ lines: [SCRIPT.thanks, st(d).plan.roundOff.text] });
+    expect(st(d).turn).toMatchObject({ lines: L(SCRIPT.thanks, st(d).plan.roundOff.text) });
     await answer(d, 5 * S);
     await untilTurn(d, ['done']);
     expect(st(d).stage).toBe('finished');
@@ -356,7 +345,7 @@ describe('Part 3', () => {
       createdAt: 0,
     });
     expect(s.stage).toBe('p3intro');
-    expect(s.turn).toMatchObject({ lines: SCRIPT.part3IntroOnly(s.plan.card) });
+    expect(s.turn).toMatchObject({ lines: L(SCRIPT.part3IntroOnly(s.plan.card)) });
   });
 
   it('cuts answers at 90 s and asks nothing new after 4:30', async () => {
@@ -373,7 +362,7 @@ describe('Part 3', () => {
     });
     while (st(d).stage !== 'finished') await answer(d, 80 * S);
     askedAt.forEach((t) => expect(t).toBeLessThan(TIMING.P3_NEW_QUESTION_BEFORE_MS));
-    expect(st(d).checkpoint.turn).toMatchObject({ lines: SCRIPT.endPart(3) });
+    expect(st(d).checkpoint.turn).toMatchObject({ lines: L(SCRIPT.endPart(3)) });
     d.dispose();
   });
 });
@@ -402,7 +391,7 @@ describe('pause, speed, voice failure, resume', () => {
     await tick(500); // in the middle of "Good morning."
     d.pause();
     d.resume();
-    expect(spoken).toEqual([SCRIPT.greeting[0], SCRIPT.greeting[0]]);
+    expect(spoken).toEqual(T(SCRIPT.greeting[0], SCRIPT.greeting[0]));
     d.dispose();
   });
 
@@ -443,7 +432,7 @@ describe('pause, speed, voice failure, resume', () => {
 
     const f = fakeEffects();
     const d2 = createDriver(r, { effects: f.fx, now: () => Date.now() });
-    expect(f.spoken).toEqual([(r.turn as { lines: string[] }).lines[0]]);
+    expect(f.spoken).toEqual([(r.turn as { lines: Line[] }).lines[0].text]);
     d2.dispose();
   });
 
@@ -458,6 +447,6 @@ describe('pause, speed, voice failure, resume', () => {
     d.dispose();
     expect(r.stage).toBe('p2speak');
     expect(r.notes).toBe('n');
-    expect(r.turn).toMatchObject({ type: 'examiner', lines: SCRIPT.part2Resume, then: 'speak' });
+    expect(r.turn).toMatchObject({ type: 'examiner', lines: L(SCRIPT.part2Resume), then: 'speak' });
   });
 });

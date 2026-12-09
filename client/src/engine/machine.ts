@@ -8,7 +8,7 @@
 // as its topic, without the long turn).
 import type { Answer, AnswerEndedBy, PartId, TestMode } from '@shared/index';
 import type { TestPlan } from './plan';
-import { SCRIPT } from './script';
+import { SCRIPT, type Line } from './script';
 
 // ── exam timing (virtual ms) ────────────────────────────────────────────
 export const TIMING = {
@@ -36,7 +36,7 @@ export type AfterSpeech = 'answer' | 'next' | 'prep' | 'speak' | 'finish';
 export type Turn =
   | {
       type: 'examiner';
-      lines: string[];
+      lines: Line[];
       index: number;
       /** Voice failed — UI shows the text and a Continue button. */
       fallback: boolean;
@@ -160,15 +160,15 @@ function setTurn(s: EngineState, turn: Turn, checkpoint = false): EngineState {
   return checkpoint ? { ...next, checkpoint: { clock: s.clock, turn } } : next;
 }
 
-function say(s: EngineState, lines: string[], then: AfterSpeech): EngineState {
+function say(s: EngineState, lines: Line[], then: AfterSpeech): EngineState {
   if (!lines.length) return afterSpeech(s, then);
   return setTurn(s, { type: 'examiner', lines, index: 0, fallback: false, then }, true);
 }
 
-function ask(s: EngineState, q: AskedQuestion, preface: string[] = []): EngineState {
+function ask(s: EngineState, q: AskedQuestion, preface: Line[] = []): EngineState {
   return say(
     { ...s, question: q, repeatsUsed: 0, askedInPart: s.askedInPart + 1 },
-    [...preface, q.text],
+    [...preface, { id: q.id, text: q.text }],
     'answer',
   );
 }
@@ -208,22 +208,22 @@ function p3Question(s: EngineState, block: number, index: number): AskedQuestion
   };
 }
 
-function finish(s: EngineState, preface: string[] = []): EngineState {
+function finish(s: EngineState, preface: Line[] = []): EngineState {
   const end =
     s.mode === 'full'
       ? SCRIPT.endFull
       : SCRIPT.endPart(s.mode === 'p1' ? 1 : s.mode === 'p2' ? 2 : 3);
   // "Thank you." is already in the ending — don't say it twice.
-  const lines = [...preface.filter((l) => l !== SCRIPT.thanks), ...end];
+  const lines = [...preface.filter((l) => l.id !== SCRIPT.thanks.id), ...end];
   return say({ ...s, question: null }, lines, 'finish');
 }
 
-function startPart2(s: EngineState, preface: string[] = []): EngineState {
+function startPart2(s: EngineState, preface: Line[] = []): EngineState {
   const p = enterPart(s, 'p2intro');
   return say(p, [...preface, ...SCRIPT.part2Intro, SCRIPT.part2Topic(s.plan.card)], 'prep');
 }
 
-function startPart3(s: EngineState, preface: string[] = []): EngineState {
+function startPart3(s: EngineState, preface: Line[] = []): EngineState {
   const p = enterPart(s, 'p3intro');
   const intro =
     s.mode === 'p3' ? SCRIPT.part3IntroOnly(s.plan.card) : SCRIPT.part3Intro(s.plan.card);
@@ -231,7 +231,7 @@ function startPart3(s: EngineState, preface: string[] = []): EngineState {
 }
 
 /** Move on after a question (or a transition) is over. `preface` = "Thank you." after a cut. */
-function next(s: EngineState, preface: string[] = []): EngineState {
+function next(s: EngineState, preface: Line[] = []): EngineState {
   switch (s.stage) {
     case 'intro': {
       const i = (s.question?.index ?? -1) + 1;
@@ -266,7 +266,7 @@ function next(s: EngineState, preface: string[] = []): EngineState {
     case 'p3intro':
       return ask({ ...s, stage: 'p3', block: 0 }, p3Question(s, 0, 0), [
         ...preface,
-        SCRIPT.subtopicIntro(s.plan.card.part3[0].title),
+        SCRIPT.subtopicIntro(s.plan.card, s.plan.card.part3[0]),
       ]);
     case 'p3': {
       const q = s.question;
@@ -276,7 +276,7 @@ function next(s: EngineState, preface: string[] = []): EngineState {
       if (block < s.plan.card.part3.length) {
         return ask({ ...s, block }, p3Question(s, block, 0), [
           ...preface,
-          SCRIPT.subtopicIntro(s.plan.card.part3[block].title),
+          SCRIPT.subtopicIntro(s.plan.card, s.plan.card.part3[block]),
         ]);
       }
       return finish(s, preface);
@@ -286,13 +286,10 @@ function next(s: EngineState, preface: string[] = []): EngineState {
   }
 }
 
-function nextTopic(s: EngineState, block: number, preface: string[]): EngineState {
+function nextTopic(s: EngineState, block: number, preface: Line[]): EngineState {
   if (block < s.plan.topics.length && partElapsed(s) < TIMING.P1_NEW_TOPIC_BEFORE_MS) {
     const topic = s.plan.topics[block];
-    return ask({ ...s, block }, p1Question(s, block, 0), [
-      ...preface,
-      SCRIPT.topicIntro(topic.title),
-    ]);
+    return ask({ ...s, block }, p1Question(s, block, 0), [...preface, SCRIPT.topicIntro(topic)]);
   }
   // Part 1 is over.
   if (s.mode === 'full') return startPart2(s, preface);
@@ -466,7 +463,13 @@ export function reduce(state: EngineState, ev: EngineEvent): EngineState {
       // A started answer is discarded: the question is asked again from the top.
       return setTurn(
         { ...s, repeatsUsed: s.repeatsUsed + 1 },
-        { type: 'examiner', lines: [q.text], index: 0, fallback: false, then: 'answer' },
+        {
+          type: 'examiner',
+          lines: [{ id: q.id, text: q.text }],
+          index: 0,
+          fallback: false,
+          then: 'answer',
+        },
       );
     }
 

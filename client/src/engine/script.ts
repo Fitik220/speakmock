@@ -1,45 +1,63 @@
-// Examiner lines. Every line is one short sentence: Chrome's speechSynthesis
-// silently cuts utterances that run longer than ~15 seconds.
-import type { CueCard } from '@shared/index';
+// Examiner lines. Every line has a stable id: it names the pre-rendered audio
+// file (public/audio/{voice}/{id}.mp3). Lines stay one short sentence —
+// the speechSynthesis fallback cuts utterances longer than ~15 seconds.
+import type { CueCard, Part1Topic, Part3Subtopic } from '@shared/index';
+
+export interface Line {
+  id: string;
+  text: string;
+}
+
+const L = (id: string, text: string): Line => ({ id, text });
+const lc = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 export const SCRIPT = {
   greeting: [
-    'Good morning.',
-    'Welcome to the speaking test.',
-    'In this first part, I would like to ask you some questions about yourself.',
+    L('greeting-morning', 'Good morning.'),
+    L('greeting-welcome', 'Welcome to the speaking test.'),
+    L('p1-intro', 'In this first part, I would like to ask you some questions about yourself.'),
   ],
-  topicIntro: (title: string) => `Let's talk about ${title}.`,
-  thanks: 'Thank you.',
+  topicIntro: (t: Part1Topic) => L(`topic-intro-${t.id}`, `Let's talk about ${t.title}.`),
+  thanks: L('thanks', 'Thank you.'),
 
   part2Intro: [
-    "Now, in Part 2, I'm going to give you a topic.",
-    "I'd like you to talk about it for one to two minutes.",
-    "Before you talk, you'll have one minute to think about what you're going to say.",
-    'You can make some notes if you wish.',
-    'Here is your topic.',
+    L('p2-intro-1', "Now, in Part 2, I'm going to give you a topic."),
+    L('p2-intro-2', "I'd like you to talk about it for one to two minutes."),
+    L(
+      'p2-intro-3',
+      "Before you talk, you'll have one minute to think about what you're going to say.",
+    ),
+    L('p2-intro-4', 'You can make some notes if you wish.'),
+    L('p2-intro-5', 'Here is your topic.'),
   ],
-  part2Topic: (card: CueCard) =>
-    `I'd like you to ${card.title.charAt(0).toLowerCase()}${card.title.slice(1)}`,
+  part2Topic: (card: CueCard) => L(`p2-topic-${card.id}`, `I'd like you to ${lc(card.title)}`),
   part2Start: [
-    'All right.',
-    'Remember, you have one to two minutes for this.',
-    'Please start speaking now.',
+    L('p2-start-1', 'All right.'),
+    L('p2-start-2', 'Remember, you have one to two minutes for this.'),
+    L('p2-start-3', 'Please start speaking now.'),
   ],
-  part2Resume: ['Please start speaking now.'],
+  part2Resume: [L('p2-start-3', 'Please start speaking now.')],
 
   part3Intro: (card: CueCard) => [
-    `We've been talking about ${card.topic.toLowerCase()}.`,
-    "Now I'd like to discuss some more general questions related to this.",
+    L(`p3-intro-${card.id}`, `We've been talking about ${card.topic.toLowerCase()}.`),
+    L('p3-intro-general', "Now I'd like to discuss some more general questions related to this."),
   ],
   part3IntroOnly: (card: CueCard) => [
-    'Good morning.',
-    `In this part of the test, we're going to discuss ${card.topic.toLowerCase()}.`,
-    "I'd like to ask you some general questions.",
+    L('greeting-morning', 'Good morning.'),
+    L(
+      `p3only-intro-${card.id}`,
+      `In this part of the test, we're going to discuss ${card.topic.toLowerCase()}.`,
+    ),
+    L('p3only-ask', "I'd like to ask you some general questions."),
   ],
-  subtopicIntro: (title: string) => `Let's consider ${title.toLowerCase()}.`,
+  subtopicIntro: (card: CueCard, sub: Part3Subtopic) =>
+    L(`p3-sub-${card.id}-${sub.id}`, `Let's consider ${sub.title.toLowerCase()}.`),
 
-  endFull: ['Thank you.', 'That is the end of the speaking test.'],
-  endPart: (n: 1 | 2 | 3) => ['Thank you.', `That is the end of Part ${n}.`],
+  endFull: [L('thanks', 'Thank you.'), L('end-test', 'That is the end of the speaking test.')],
+  endPart: (n: 1 | 2 | 3) => [
+    L('thanks', 'Thank you.'),
+    L(`end-part-${n}`, `That is the end of Part ${n}.`),
+  ],
 } as const;
 
 /** Every line must be short enough for speechSynthesis (checked in tests). */
