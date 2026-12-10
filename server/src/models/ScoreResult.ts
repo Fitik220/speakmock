@@ -13,6 +13,8 @@ export interface ScoreResultDoc {
   runCount: number;
   /** For "insufficient": speech | answers | technical. */
   reason: string;
+  /** For "insufficient": how much speech this mode needs. */
+  minSpeechSec: number | null;
   overall: number | null;
   criteria: ScoredResult['criteria'] | null;
   metrics: TestMetrics | null;
@@ -36,6 +38,7 @@ const scoreResultSchema = new Schema<ScoreResultDoc>(
     inputKey: { type: String, default: '' },
     runCount: { type: Number, default: 0 },
     reason: { type: String, default: '' },
+    minSpeechSec: { type: Number, default: null },
     overall: { type: Number, default: null },
     criteria: { type: Schema.Types.Mixed, default: null },
     metrics: { type: Schema.Types.Mixed, default: null },

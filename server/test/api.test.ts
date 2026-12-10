@@ -10,6 +10,9 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { createApp } from '../src/app.js';
 import { LocalDiskStorage } from '../src/storage/audio.js';
 import { createScorer, type Scorer } from '../src/scoring/runner.js';
+import { createFollowupDecider } from '../src/followup/decide.js';
+import { FOLLOWUPS } from '../src/followup/list.js';
+import { FOLLOWUPS as CLIENT_FOLLOWUPS } from '../../client/src/engine/followups.js';
 import { ScoreResult } from '../src/models/ScoreResult.js';
 import { createSttQueue, type SttQueue } from '../src/stt/queue.js';
 import { emptyReason } from '../src/stt/hallucinations.js';
@@ -97,7 +100,15 @@ function build(
     backoffMs: () => 1,
     log: () => {},
   });
-  app = createApp({ storage, stt, scorer, maxTestsPerDay, clientOrigin: ORIGIN, ...over });
+  const followups = createFollowupDecider({
+    llm,
+    model: 'main',
+    stt,
+    sttWaitMs: 300,
+    log: () => {},
+  });
+  const deps = { storage, stt, scorer, followups, maxTestsPerDay, clientOrigin: ORIGIN };
+  app = createApp({ ...deps, ...over });
 }
 
 beforeAll(async () => {
@@ -569,5 +580,103 @@ describe('scoring', () => {
     expect(r.body.score.status).toBe('done');
     expect(llm.complete.mock.calls.length).toBe(before + 3);
     expect((await post(user(), `${a.id}/rescore`)).status).toBe(404);
+  });
+});
+
+describe('POST /api/tests/:id/followup', () => {
+  const p3 = { part: 'p3', questionId: 'p3-q1', questionText: 'Why do people travel?' };
+  const reply = (body: unknown) =>
+    llm.complete.mockImplementation(async (req: LlmRequest) => ({
+      ...(await fakeLlm(req)),
+      text: typeof body === 'string' ? body : JSON.stringify(body),
+    }));
+  const ask = (u: string, id: string, answerId: string) =>
+    request(app).post(`/api/tests/${id}/followup`).set('X-User-Id', u).send({ answerId });
+  async function setup(meta: Record<string, unknown> = {}) {
+    const u = user();
+    const id = (await createTest(u)).body.id as string;
+    await uploadAnswer(u, id, { answerId: `${id}-a1`, ...p3, ...meta });
+    return { u, id, a1: `${id}-a1` };
+  }
+
+  it('offers the same follow-ups as the client has audio for', () => {
+    expect(FOLLOWUPS).toEqual(CLIENT_FOLLOWUPS);
+  });
+
+  it('returns the choice and logs its cost; a repeated request is free', async () => {
+    reply({ action: 'followup', followupId: 'fu-example' });
+    const { u, id, a1 } = await setup();
+    const r = await ask(u, id, a1);
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ action: 'followup', followupId: 'fu-example' });
+    const req = llm.complete.mock.calls[0][0] as LlmRequest;
+    expect(req).toMatchObject({ reasoning: false, maxTokens: 50 });
+    expect(req.user).toContain('Why do people travel?');
+    expect(req.user).toContain('near the sea');
+    expect((await ask(u, id, a1)).body).toEqual(r.body);
+    expect(llm.complete).toHaveBeenCalledTimes(1);
+    await vi.waitFor(async () =>
+      expect(await UsageLog.countDocuments({ sessionId: id, purpose: 'followup' })).toBe(1),
+    );
+  });
+
+  it('may be called before the answer has been uploaded', async () => {
+    reply({ action: 'next', followupId: null });
+    const u = user();
+    const id = (await createTest(u)).body.id as string;
+    const pending = ask(u, id, `${id}-a1`).then((r) => r);
+    await new Promise((r) => setTimeout(r, 50));
+    await uploadAnswer(u, id, { answerId: `${id}-a1`, ...p3 });
+    expect((await pending).body).toEqual({ action: 'next', followupId: null });
+  });
+
+  it.each([
+    ['an invented id', { action: 'followup', followupId: 'fu-made-up' }],
+    ['no id', { action: 'followup', followupId: null }],
+    ['"next" with an id', { action: 'next', followupId: 'fu-why' }],
+  ])('%s means "next"', async (_, body) => {
+    reply(body);
+    const { u, id, a1 } = await setup();
+    expect((await ask(u, id, a1)).body).toEqual({ action: 'next', followupId: null });
+  });
+
+  it('never repeats a follow-up used in this test', async () => {
+    reply({ action: 'followup', followupId: 'fu-why' });
+    const { u, id } = await setup({ questionId: 'followup:fu-why', parentQuestionId: 'p3-q1' });
+    expect((await Answer.findOne({ answerId: `${id}-a1` }))?.parentQuestionId).toBe('p3-q1');
+    await uploadAnswer(u, id, { answerId: `${id}-a2`, ...p3, questionId: 'p3-q2' });
+    expect((await ask(u, id, `${id}-a2`)).body.action).toBe('next');
+    expect((llm.complete.mock.calls[0][0] as LlmRequest).user).toContain('Already used: fu-why');
+  });
+
+  it('does not ask the LLM about follow-ups, other parts or silence', async () => {
+    const { u, id, a1 } = await setup({ questionId: 'followup:fu-why' });
+    await uploadAnswer(u, id, { answerId: `${id}-a2` });
+    await uploadAnswer(u, id, { answerId: `${id}-a3`, ...p3, speechMs: 10 });
+    for (const a of [a1, `${id}-a2`, `${id}-a3`]) {
+      expect((await ask(u, id, a)).body.action).toBe('next');
+    }
+    expect(llm.complete).not.toHaveBeenCalled();
+  });
+
+  it('answers 503 if there is no transcript in time, the LLM fails or replies nonsense', async () => {
+    const u = user();
+    const id = (await createTest(u)).body.id as string;
+    expect((await ask(u, id, `${id}-a9`)).status).toBe(503);
+    reply('not json');
+    const b = await setup();
+    expect((await ask(b.u, b.id, b.a1)).status).toBe(503);
+    llm.complete.mockRejectedValue(new Error('timeout'));
+    const c = await setup();
+    expect((await ask(c.u, c.id, c.a1)).status).toBe(503);
+  });
+
+  it("does not touch other people's tests", async () => {
+    const { id, a1 } = await setup();
+    expect((await ask(user(), id, a1)).status).toBe(404);
+    const u = user();
+    const own = (await createTest(u)).body.id as string;
+    expect((await ask(u, own, a1)).body.action).toBe('next');
+    expect(llm.complete).not.toHaveBeenCalled();
   });
 });

@@ -6,7 +6,16 @@
 //
 // Single-part modes run only their part (Part 3 alone uses the chosen cue card
 // as its topic, without the long turn).
-import type { Answer, AnswerEndedBy, PartId, TestMode } from '@shared/index';
+import type {
+  Answer,
+  AnswerEndedBy,
+  Part1Question,
+  PartId,
+  TestMode,
+  WhyFollowup,
+} from '@shared/index';
+import { FOLLOWUPS } from './followups';
+import { textHash } from './lines';
 import type { TestPlan } from './plan';
 import { SCRIPT, type Line } from './script';
 
@@ -23,6 +32,15 @@ export const TIMING = {
   P3_ANSWER_LIMIT_MS: 90_000,
   /** Part 3: no new question after 4:30. */
   P3_NEW_QUESTION_BEFORE_MS: 270_000,
+  /** Less speech than this is silence: nothing to follow up (as on the server). */
+  MIN_SPEECH_MS: 400,
+  /** Part 1: "Why?" after an answer shorter than this. */
+  P1_WHY_BELOW_MS: 6_000,
+  P1_WHY_MAX: 2,
+  /** Part 3: how long after the answer the examiner waits for the server's choice. */
+  P3_DECISION_MS: 4_000,
+  /** Part 3 without the server: a follow-up after an answer shorter than this. */
+  P3_SHORT_ANSWER_MS: 15_000,
   /** Nominal part length shown in the header ("/ ~5:00"). */
   PART_NOMINAL_MS: 300_000,
 } as const;
@@ -31,7 +49,7 @@ export type Stage =
   'intro' | 'p1' | 'p2intro' | 'p2prep' | 'p2speak' | 'p2roundoff' | 'p3intro' | 'p3' | 'finished';
 
 /** What happens after the examiner has finished the current lines. */
-export type AfterSpeech = 'answer' | 'next' | 'prep' | 'speak' | 'finish';
+export type AfterSpeech = 'answer' | 'next' | 'prep' | 'speak' | 'finish' | 'decide';
 
 export type Turn =
   | {
@@ -54,6 +72,8 @@ export type Turn =
       deadline: number;
     }
   | { type: 'prep'; endsAt: number }
+  /** Part 3: "Okay." has been said, the choice of a follow-up has not arrived yet. */
+  | { type: 'deciding' }
   | { type: 'done' };
 
 export interface AskedQuestion {
@@ -68,6 +88,25 @@ export interface AskedQuestion {
   /** Repeat question is allowed (Parts 1 and 3). */
   repeatable: boolean;
   limitMs: number;
+  whyFollowup?: WhyFollowup;
+  /** Follow-ups only: the question they belong to, and their audio line. */
+  parentId?: string;
+  lineId?: string;
+}
+
+/** The server's choice after a Part 3 answer. */
+export interface FollowupChoice {
+  action: 'followup' | 'next';
+  followupId: string | null;
+}
+
+export interface PendingDecision {
+  answerId: string;
+  speechMs: number;
+  /** Virtual clock: decide without the server from here on. */
+  deadline: number;
+  /** null = still waiting. */
+  result: FollowupChoice | 'unavailable' | null;
 }
 
 export interface Checkpoint {
@@ -97,6 +136,10 @@ export interface EngineState {
   /** Number of questions asked in the current part (for the progress line). */
   askedInPart: number;
   repeatsUsed: number;
+  /** "Why?" / "Why not?" asked so far. Missing in sessions saved before Stage 6. */
+  whyAsked?: number;
+  /** Set between a Part 3 answer and what the examiner asks next. */
+  decision?: PendingDecision | null;
   /** "Start of the current question" — where a resumed session restarts. */
   checkpoint: Checkpoint;
   answers: Answer[];
@@ -116,7 +159,15 @@ export type EngineEvent =
   /** "Continue" in the no-voice fallback: skip the remaining lines. */
   | { type: 'CONTINUE'; now: number }
   | { type: 'ANSWER_START'; now: number; at: number }
-  | { type: 'ANSWER_STOP'; now: number; endedBy: Exclude<AnswerEndedBy, 'timeLimit'> }
+  | {
+      type: 'ANSWER_STOP';
+      now: number;
+      endedBy: Exclude<AnswerEndedBy, 'timeLimit'>;
+      /** Speech in this answer so far; undefined if the level was not measured. */
+      speechMs?: number;
+    }
+  /** The server's choice, or null if it could not make one. */
+  | { type: 'FOLLOWUP'; now: number; answerId: string; choice: FollowupChoice | null }
   /** Recording could not start (mic missing) — back to waiting. */
   | { type: 'ANSWER_ABORTED'; now: number; answerId: string }
   /** Audio saved — fills in the media fields (or drops the answer if nothing was recorded). */
@@ -178,9 +229,90 @@ function say(s: EngineState, lines: Line[], then: AfterSpeech): EngineState {
 function ask(s: EngineState, q: AskedQuestion, preface: Line[] = []): EngineState {
   return say(
     { ...s, question: q, repeatsUsed: 0, askedInPart: s.askedInPart + 1 },
-    [...preface, { id: q.id, text: q.text }],
+    [...preface, questionLine(q)],
     'answer',
   );
+}
+
+const questionLine = (q: AskedQuestion): Line => ({ id: q.lineId ?? q.id, text: q.text });
+
+// ── follow-ups ──────────────────────────────────────────────────────────
+/** A follow-up keeps the place of its question, so next() goes on from there. */
+function askFollowup(s: EngineState, line: Line): EngineState {
+  const q = s.question!;
+  const followup: AskedQuestion = {
+    ...q,
+    id: `followup:${line.id}`,
+    lineId: line.id,
+    text: line.text,
+    parentId: q.id,
+  };
+  return say({ ...s, question: followup, repeatsUsed: 0 }, [questionLine(followup)], 'answer');
+}
+
+/** The candidate finished an answer: a follow-up, or on to the next question. */
+function afterAnswer(s: EngineState, answerId: string, speechMs: number): EngineState {
+  const q = s.question;
+  // One follow-up per question; none after silence.
+  if (!q || q.parentId || speechMs < TIMING.MIN_SPEECH_MS) return next(s);
+
+  if (s.stage === 'p1' && q.whyFollowup) {
+    const asked = s.whyAsked ?? 0;
+    const ok =
+      speechMs < TIMING.P1_WHY_BELOW_MS &&
+      asked < TIMING.P1_WHY_MAX &&
+      partElapsed(s) < TIMING.P1_HARD_STOP_MS;
+    if (ok) return askFollowup({ ...s, whyAsked: asked + 1 }, SCRIPT[q.whyFollowup]);
+  }
+
+  if (s.stage === 'p3' && partElapsed(s) < TIMING.P3_NEW_QUESTION_BEFORE_MS) {
+    const deadline = s.clock + TIMING.P3_DECISION_MS;
+    const decision = { answerId, speechMs, deadline, result: null };
+    return say({ ...s, decision }, [ackFor(answerId)], 'decide');
+  }
+  return next(s);
+}
+
+/** Random, but a pure function of the answer. */
+const ackFor = (answerId: string) =>
+  SCRIPT.acks[parseInt(textHash(answerId), 16) % SCRIPT.acks.length];
+
+function chosenFollowup(s: EngineState, d: PendingDecision): Line | undefined {
+  if (partElapsed(s) >= TIMING.P3_NEW_QUESTION_BEFORE_MS) return undefined;
+  // Nothing was recorded after all.
+  if (!s.answers.some((a) => a.id === d.answerId)) return undefined;
+  if (d.result === null || d.result === 'unavailable') {
+    return d.speechMs < TIMING.P3_SHORT_ANSWER_MS ? SCRIPT.tellMore : undefined;
+  }
+  const { action, followupId } = d.result;
+  if (action !== 'followup') return undefined;
+  if (s.answers.some((a) => a.questionId === `followup:${followupId}`)) return undefined;
+  return FOLLOWUPS.find((f) => f.id === followupId);
+}
+
+/** "Okay." is over: go on if the choice is known or the time is up, else wait. */
+function decide(s: EngineState): EngineState {
+  const d = s.decision;
+  if (!d) return next(s);
+  if (d.result === null && s.clock < d.deadline) {
+    return s.turn.type === 'deciding' ? s : setTurn(s, { type: 'deciding' });
+  }
+  const line = chosenFollowup(s, d);
+  const done = { ...s, decision: null };
+  return line ? askFollowup(done, line) : next(done);
+}
+
+/** Lines that may be needed right after the current answer — to load them early. */
+export function upcomingLines(s: EngineState): Line[] {
+  if (s.turn.type === 'answering' && s.question && !s.question.parentId) {
+    if (s.stage === 'p3') return [...SCRIPT.acks];
+    if (s.stage === 'p1' && s.question.whyFollowup) return [SCRIPT[s.question.whyFollowup]];
+  }
+  if (s.decision) {
+    const t = next({ ...s, decision: null }).turn;
+    return [SCRIPT.tellMore, ...(t.type === 'examiner' ? t.lines.slice(0, 2) : [])];
+  }
+  return [];
 }
 
 function enterPart(s: EngineState, stage: Stage): EngineState {
@@ -189,7 +321,7 @@ function enterPart(s: EngineState, stage: Stage): EngineState {
 
 function p1Question(s: EngineState, block: number, index: number): AskedQuestion {
   const intro = block < 0;
-  const list = intro ? s.plan.intro : s.plan.topics[block].questions;
+  const list: Part1Question[] = intro ? s.plan.intro : s.plan.topics[block].questions;
   const q = list[index];
   return {
     id: q.id,
@@ -200,6 +332,7 @@ function p1Question(s: EngineState, block: number, index: number): AskedQuestion
     blockSize: list.length,
     repeatable: true,
     limitMs: TIMING.P1_ANSWER_LIMIT_MS,
+    whyFollowup: q.whyFollowup ?? null,
   };
 }
 
@@ -325,6 +458,8 @@ function afterSpeech(s: EngineState, then: AfterSpeech): EngineState {
     }
     case 'next':
       return next(s);
+    case 'decide':
+      return decide(s);
     case 'prep': {
       const p = { ...s, stage: 'p2prep' as const };
       return setTurn(p, { type: 'prep', endsAt: s.clock + TIMING.P2_PREP_MS }, true);
@@ -346,7 +481,7 @@ function afterSpeech(s: EngineState, then: AfterSpeech): EngineState {
 const answerIdFor = (s: EngineState) => `${s.sessionId}-a${s.answerSeq + 1}`;
 
 /** Close the current answer and record it. Media fields arrive later (ANSWER_MEDIA). */
-function closeAnswer(s: EngineState, endedBy: AnswerEndedBy): EngineState {
+function closeAnswer(s: EngineState, endedBy: AnswerEndedBy, speechMs?: number): EngineState {
   if (s.turn.type !== 'answering') return s;
   const longTurn = s.stage === 'p2speak';
   const card = s.plan.card;
@@ -356,9 +491,11 @@ function closeAnswer(s: EngineState, endedBy: AnswerEndedBy): EngineState {
     part: longTurn ? 'p2' : (s.question?.part ?? 'p1'),
     questionId: longTurn ? `card:${card.id}` : (s.question?.id ?? ''),
     questionText: longTurn ? card.title : (s.question?.text ?? ''),
+    parentQuestionId: longTurn ? undefined : s.question?.parentId,
     blobKey: `blob:${s.turn.answerId}`,
     mimeType: '',
     durationMs: 0,
+    speechMs,
     startedAt: s.turn.startedAtEpoch,
     repeatsUsed: s.repeatsUsed,
     autoStopped: endedBy !== 'user',
@@ -378,6 +515,7 @@ function recordNoResponse(s: EngineState): EngineState {
     part: q.part,
     questionId: q.id,
     questionText: q.text,
+    parentQuestionId: q.parentId,
     blobKey: '',
     mimeType: '',
     durationMs: 0,
@@ -408,6 +546,8 @@ export function createSession(cfg: StartConfig): EngineState {
     question: null,
     askedInPart: 0,
     repeatsUsed: 0,
+    whyAsked: 0,
+    decision: null,
     checkpoint: { clock: 0, turn: { type: 'done' } },
     answers: [],
     answerSeq: 0,
@@ -450,6 +590,7 @@ export function reduce(state: EngineState, ev: EngineEvent): EngineState {
       if (t.type === 'answering' && s.clock >= t.deadline) {
         return next(closeAnswer(s, 'timeLimit'), [SCRIPT.thanks]);
       }
+      if (t.type === 'deciding') return decide(s);
       return s;
     }
 
@@ -461,6 +602,8 @@ export function reduce(state: EngineState, ev: EngineEvent): EngineState {
 
     case 'SPEECH_FAILED':
       if (t.type !== 'examiner' || t.fallback) return s;
+      // "Okay." is not worth a Continue button.
+      if (t.then === 'decide') return decide(s);
       return { ...s, turn: { ...t, fallback: true } };
 
     case 'CONTINUE':
@@ -480,7 +623,21 @@ export function reduce(state: EngineState, ev: EngineEvent): EngineState {
     case 'ANSWER_STOP':
       if (t.type !== 'answering') return s;
       // The candidate finished early — no "Thank you." needed.
-      return next(closeAnswer(s, ev.endedBy));
+      return afterAnswer(
+        closeAnswer(s, ev.endedBy, ev.speechMs),
+        t.answerId,
+        ev.speechMs ?? s.clock - t.startedAt,
+      );
+
+    case 'FOLLOWUP': {
+      if (s.decision?.answerId !== ev.answerId || s.decision.result !== null) return s;
+      const known = {
+        ...s,
+        decision: { ...s.decision, result: ev.choice ?? 'unavailable' } as const,
+      };
+      // Still saying "Okay.", or paused: applied when that is over.
+      return t.type === 'deciding' && !s.paused ? decide(known) : known;
+    }
 
     case 'ANSWER_ABORTED':
       if (t.type !== 'answering' || t.answerId !== ev.answerId) return s;
@@ -504,7 +661,7 @@ export function reduce(state: EngineState, ev: EngineEvent): EngineState {
         { ...s, repeatsUsed: s.repeatsUsed + 1 },
         {
           type: 'examiner',
-          lines: [{ id: q.id, text: q.text }],
+          lines: [questionLine(q)],
           index: 0,
           fallback: false,
           then: 'answer',

@@ -25,7 +25,7 @@ const PART_NAME: Record<PartId, string> = { p1: 'Part 1', p2: 'Part 2', p3: 'Par
 
 const LEGEND = [
   ['Grammar mistake', '--c-hl-grammar'],
-  ['Weak word choice', '--c-hl-lexis'],
+  ['Wrong word', '--c-hl-lexis'],
   ['Filler word', '--c-hl-filler'],
   ['Possibly unclear', '--c-hl-unclear'],
 ] as const;
@@ -120,6 +120,7 @@ export default function Results() {
     session.plan.topics.forEach((t) => t.questions.forEach((q) => topicOf.set(q.id, t.title)));
     session.plan.card.part3.forEach((p) => p.questions.forEach((q) => topicOf.set(q.id, p.title)));
     return (a: Answer) => {
+      if (a.parentQuestionId) return 'Follow-up question';
       if (a.questionId.startsWith('card:')) {
         const short = shortLongTurn ? ' · under 1 minute' : '';
         return `Part 2 · Long turn · ${formatTime(a.durationMs / 1000)} of 2:00${short}`;
@@ -153,6 +154,7 @@ export default function Results() {
         <ScorePanel
           phase={server.phase}
           testMs={session.clock}
+          mode={session.mode}
           onRetake={retake}
           onRetryScore={() => {
             if (!serverId) return;
@@ -205,8 +207,10 @@ export default function Results() {
                     playing={player.playing === a.id}
                     onPlay={() => void player.toggle(a)}
                     noAudio={a.noResponse}
+                    followup={!!a.parentQuestionId}
                     status={status}
                     parts={text ? highlight(text, review?.mistakes ?? []) : undefined}
+                    upgrades={review?.upgrades}
                     feedback={review?.feedback}
                     better={review?.better}
                   />

@@ -8,11 +8,19 @@ export interface BankQuestion {
   text: string;
 }
 
+/** "Why?" also fits a negative answer; "Why not?" only fits a "no". */
+export type WhyFollowup = 'why' | 'whynot' | null;
+
+export interface Part1Question extends BankQuestion {
+  /** Asked if the answer is very short: yes/no questions and preferences. */
+  whyFollowup?: WhyFollowup;
+}
+
 export interface Part1Topic {
   id: string;
   /** Spoken in the topic intro: "Let's talk about {title}." */
   title: string;
-  questions: BankQuestion[];
+  questions: Part1Question[];
 }
 
 export interface Part3Subtopic {
@@ -54,8 +62,11 @@ export interface Answer {
   id: string;
   sessionId: string;
   part: PartId;
+  /** Bank id, "card:<id>" (long turn) or "followup:<id>". */
   questionId: string;
   questionText: string;
+  /** For follow-ups: the question they belong to. */
+  parentQuestionId?: string;
   blobKey: string;
   mimeType: string;
   durationMs: number;
@@ -95,9 +106,19 @@ export interface Mistake {
   note: string;
 }
 
+/** Correct, but could be stronger. */
+export interface Upgrade {
+  /** Exact substring of the transcript. */
+  quote: string;
+  better: string;
+  note: string;
+}
+
 export interface AnswerReview {
   answerId: string;
   mistakes: Mistake[];
+  /** Missing in results scored before Stage 6. */
+  upgrades?: Upgrade[];
   feedback: string;
   /** "Band 7+ version" */
   better: string;
@@ -128,6 +149,8 @@ export interface TestScore {
   status: 'pending' | 'done' | 'insufficient' | 'failed';
   /** For "insufficient". */
   reason?: 'speech' | 'answers' | 'technical' | '';
+  /** For "insufficient": seconds of speech this mode needs. */
+  minSpeechSec?: number | null;
   /** Mean of the four criteria, rounded down to 0.5. */
   overall: number | null;
   criteria: Record<'FC' | 'LR' | 'GRA' | 'PR', CriterionScore> | null;

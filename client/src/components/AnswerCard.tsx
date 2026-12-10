@@ -1,4 +1,4 @@
-import type { Mistake } from '@shared/index';
+import type { Mistake, Upgrade } from '@shared/index';
 import type { TranscriptPart } from '../engine/highlight';
 import { PauseIcon, PlayIcon } from './icons';
 import s from './AnswerCard.module.css';
@@ -8,12 +8,16 @@ export interface AnswerCardProps {
   question: string;
   length: string;
   parts?: TranscriptPart[];
+  /** Correct places that could be stronger. Not marked in the transcript. */
+  upgrades?: Upgrade[];
   feedback?: string;
   better?: string;
   onPlay?: () => void;
   playing?: boolean;
   /** No recording (the candidate didn't answer) — no play button. */
   noAudio?: boolean;
+  /** Shown under the question it follows. */
+  followup?: boolean;
   /** Upload / transcription progress shown instead of the transcript. */
   status?: AnswerStatus;
 }
@@ -26,7 +30,7 @@ export interface AnswerStatus {
 
 const MARK_LABEL: Record<Mistake['type'], string> = {
   grammar: 'Grammar mistake',
-  vocabulary: 'Weak word choice',
+  vocabulary: 'Wrong word',
   filler: 'Filler word',
   pronunciation: 'Possibly unclear',
 };
@@ -41,18 +45,20 @@ export function AnswerCard({
   question,
   length,
   parts,
+  upgrades = [],
   feedback,
   better,
   onPlay,
   playing,
   noAudio,
+  followup,
   status,
 }: AnswerCardProps) {
   // Only what is highlighted: every correction can be found in the text above.
   const fixes = (parts ?? []).flatMap((p) => (p.mistake?.fix ? [p.mistake] : []));
   const said = (parts ?? []).map((p) => p.t).join('');
   return (
-    <article className={s.card}>
+    <article className={`${s.card} ${followup ? s.followup : ''}`}>
       <div className={s.top}>
         <div className={s.titles}>
           <span className={s.tag}>{tag}</span>
@@ -120,6 +126,19 @@ export function AnswerCard({
               {bare(said) === bare(better ?? '') ? 'Your answer is already at this level.' : better}
             </span>
           </div>
+        </div>
+      )}
+      {upgrades.length > 0 && (
+        <div className={s.upgrades}>
+          <span className={s.boxTitle}>Correct, but could be stronger</span>
+          <ul className={s.fixes}>
+            {upgrades.map((u, i) => (
+              <li key={i}>
+                “{u.quote}” → <em>“{u.better}”</em>
+                {u.note && <span className={s.fixNote}> {u.note}</span>}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </article>

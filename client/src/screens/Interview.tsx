@@ -54,7 +54,10 @@ export function InterviewScreen({ part }: { part: 1 | 2 | 3 }) {
 
   // What the examiner is saying (practice) — the question itself once it's asked.
   const line = examinerText(state);
-  const shownText = fallback ? line : t.type === 'examiner' && line !== q?.text ? line : q?.text;
+  // "Okay." after a Part 3 answer doesn't replace the question.
+  const ack = t.type === 'examiner' && t.then === 'decide';
+  const ownLine = t.type === 'examiner' && !ack;
+  const shownText = ownLine ? line : q?.text;
   const showText = practice || fallback;
 
   const eyebrow =
@@ -68,10 +71,10 @@ export function InterviewScreen({ part }: { part: 1 | 2 | 3 }) {
   const sub =
     part === 1
       ? q
-        ? `Question ${q.index + 1} of ${q.blockSize}`
+        ? `Question ${q.index + 1} of ${q.blockSize}${q.parentId ? ' · follow-up' : ''}`
         : ' '
       : part === 3
-        ? `${state.mode === 'p3' ? 'Based on the cue card topic' : 'Linked to your Part 2 topic'}${q ? ` · question ${state.askedInPart}` : ''}`
+        ? `${state.mode === 'p3' ? 'Based on the cue card topic' : 'Linked to your Part 2 topic'}${q ? ` · question ${state.askedInPart}${q.parentId ? ' · follow-up' : ''}` : ''}`
         : 'One more question about your talk';
 
   const examinerLabel = state.paused
@@ -86,7 +89,7 @@ export function InterviewScreen({ part }: { part: 1 | 2 | 3 }) {
 
   const micLabel = state.paused
     ? 'Paused'
-    : speaking
+    : speaking || t.type === 'deciding'
       ? 'Examiner is speaking…'
       : fallback
         ? 'Press Continue first'

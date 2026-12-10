@@ -1,5 +1,6 @@
 // Generic Part 3 follow-ups ("Why do you think that is?"). Pre-rendered with
-// the rest of the script; Stage 6 (live Part 3) picks one after an answer.
+// the rest of the script; the server picks one after an answer (it has the same
+// list in server/src/followup/list.ts).
 import type { Line } from './script';
 
 export const FOLLOWUPS: Line[] = [

@@ -4,6 +4,8 @@ const usageLogSchema = new Schema(
   {
     sessionId: { type: Schema.Types.ObjectId, ref: 'TestSession', index: true },
     kind: { type: String, enum: ['stt', 'llm', 'tts'], required: true },
+    /** What an LLM call was for: score | followup. */
+    purpose: { type: String, default: '' },
     audioSeconds: { type: Number, default: 0 },
     tokensIn: { type: Number, default: 0 },
     tokensOut: { type: Number, default: 0 },

@@ -13,7 +13,11 @@
         { "id": "p1-hometown-1", "text": "What is your hometown best known for?" },
         { "id": "p1-hometown-2", "text": "What do you like most about living there?" },
         { "id": "p1-hometown-3", "text": "Has your hometown changed much since you were a child?" },
-        { "id": "p1-hometown-4", "text": "Would you like to live there in the future?" }
+        {
+          "id": "p1-hometown-4",
+          "text": "Would you like to live there in the future?",
+          "whyFollowup": "why"
+        }
       ]
     },
     {
@@ -25,8 +29,16 @@
           "id": "p1-workstudy-2",
           "text": "What does a typical day at work or university look like for you?"
         },
-        { "id": "p1-workstudy-3", "text": "Which part of it do you find the most challenging?" },
-        { "id": "p1-workstudy-4", "text": "What would you like to do after this?" }
+        {
+          "id": "p1-workstudy-3",
+          "text": "Which part of it do you find the most challenging?",
+          "whyFollowup": "why"
+        },
+        {
+          "id": "p1-workstudy-4",
+          "text": "What would you like to do after this?",
+          "whyFollowup": "why"
+        }
       ]
     },
     {
@@ -34,14 +46,20 @@
       "title": "the place where you live",
       "questions": [
         { "id": "p1-home-1", "text": "Do you live in a house or an apartment?" },
-        { "id": "p1-home-2", "text": "Which room in your home do you spend the most time in?" },
+        {
+          "id": "p1-home-2",
+          "text": "Which room in your home do you spend the most time in?",
+          "whyFollowup": "why"
+        },
         {
           "id": "p1-home-3",
-          "text": "Is there anything you would like to change about your home?"
+          "text": "Is there anything you would like to change about your home?",
+          "whyFollowup": "why"
         },
         {
           "id": "p1-home-4",
-          "text": "Do you think you will move somewhere else in the next few years?"
+          "text": "Do you think you will move somewhere else in the next few years?",
+          "whyFollowup": "why"
         }
       ]
     },
@@ -53,19 +71,32 @@
         { "id": "p1-hobbies-2", "text": "Did you have the same hobbies when you were younger?" },
         {
           "id": "p1-hobbies-3",
-          "text": "Do you prefer hobbies you can do alone or with other people?"
+          "text": "Do you prefer hobbies you can do alone or with other people?",
+          "whyFollowup": "why"
         },
-        { "id": "p1-hobbies-4", "text": "Is there a new hobby you would like to try?" }
+        {
+          "id": "p1-hobbies-4",
+          "text": "Is there a new hobby you would like to try?",
+          "whyFollowup": "why"
+        }
       ]
     },
     {
       "id": "music",
       "title": "music",
       "questions": [
-        { "id": "p1-music-1", "text": "What kind of music do you usually listen to?" },
+        {
+          "id": "p1-music-1",
+          "text": "What kind of music do you usually listen to?",
+          "whyFollowup": "why"
+        },
         { "id": "p1-music-2", "text": "When do you listen to music during the day?" },
         { "id": "p1-music-3", "text": "Have you ever learned to play an instrument?" },
-        { "id": "p1-music-4", "text": "Do you prefer live music or recorded music?" }
+        {
+          "id": "p1-music-4",
+          "text": "Do you prefer live music or recorded music?",
+          "whyFollowup": "why"
+        }
       ]
     },
     {
@@ -73,7 +104,7 @@
       "title": "food and cooking",
       "questions": [
         { "id": "p1-food-1", "text": "What is a typical meal in your country?" },
-        { "id": "p1-food-2", "text": "Do you enjoy cooking at home?" },
+        { "id": "p1-food-2", "text": "Do you enjoy cooking at home?", "whyFollowup": "why" },
         { "id": "p1-food-3", "text": "Is there any food you disliked as a child but enjoy now?" },
         { "id": "p1-food-4", "text": "How often do you eat out at restaurants?" }
       ]
@@ -85,7 +116,11 @@
         { "id": "p1-weather-1", "text": "What is the weather usually like where you live?" },
         { "id": "p1-weather-2", "text": "Which season do you enjoy the most, and why?" },
         { "id": "p1-weather-3", "text": "Does the weather ever change your plans?" },
-        { "id": "p1-weather-4", "text": "Would you prefer to live somewhere hotter or colder?" }
+        {
+          "id": "p1-weather-4",
+          "text": "Would you prefer to live somewhere hotter or colder?",
+          "whyFollowup": "why"
+        }
       ]
     },
     {
@@ -94,7 +129,11 @@
       "questions": [
         { "id": "p1-sport-1", "text": "Do you play any sports at the moment?" },
         { "id": "p1-sport-2", "text": "Which sports are popular in your country?" },
-        { "id": "p1-sport-3", "text": "Do you prefer watching sport or taking part in it?" },
+        {
+          "id": "p1-sport-3",
+          "text": "Do you prefer watching sport or taking part in it?",
+          "whyFollowup": "why"
+        },
         { "id": "p1-sport-4", "text": "How do you usually stay active during the week?" }
       ]
     },
@@ -103,29 +142,57 @@
       "title": "reading",
       "questions": [
         { "id": "p1-reading-1", "text": "How much time do you spend reading each week?" },
-        { "id": "p1-reading-2", "text": "Do you prefer paper books or reading on a screen?" },
+        {
+          "id": "p1-reading-2",
+          "text": "Do you prefer paper books or reading on a screen?",
+          "whyFollowup": "why"
+        },
         { "id": "p1-reading-3", "text": "What did you enjoy reading when you were a child?" },
-        { "id": "p1-reading-4", "text": "Is there a book you would recommend to a friend?" }
+        {
+          "id": "p1-reading-4",
+          "text": "Is there a book you would recommend to a friend?",
+          "whyFollowup": "why"
+        }
       ]
     },
     {
       "id": "technology",
       "title": "technology",
       "questions": [
-        { "id": "p1-technology-1", "text": "Which device do you use the most every day?" },
+        {
+          "id": "p1-technology-1",
+          "text": "Which device do you use the most every day?",
+          "whyFollowup": "why"
+        },
         { "id": "p1-technology-2", "text": "What do you mainly use the internet for?" },
-        { "id": "p1-technology-3", "text": "Is there an app you couldn't live without?" },
-        { "id": "p1-technology-4", "text": "Do you ever try to spend a day without your phone?" }
+        {
+          "id": "p1-technology-3",
+          "text": "Is there an app you couldn't live without?",
+          "whyFollowup": "why"
+        },
+        {
+          "id": "p1-technology-4",
+          "text": "Do you ever try to spend a day without your phone?",
+          "whyFollowup": "whynot"
+        }
       ]
     },
     {
       "id": "travel",
       "title": "travelling",
       "questions": [
-        { "id": "p1-travel-1", "text": "Do you enjoy travelling?" },
+        { "id": "p1-travel-1", "text": "Do you enjoy travelling?", "whyFollowup": "why" },
         { "id": "p1-travel-2", "text": "Where did you go on your last trip?" },
-        { "id": "p1-travel-3", "text": "Do you prefer to travel alone or with others?" },
-        { "id": "p1-travel-4", "text": "Which country would you most like to visit one day?" }
+        {
+          "id": "p1-travel-3",
+          "text": "Do you prefer to travel alone or with others?",
+          "whyFollowup": "why"
+        },
+        {
+          "id": "p1-travel-4",
+          "text": "Which country would you most like to visit one day?",
+          "whyFollowup": "why"
+        }
       ]
     },
     {
@@ -134,7 +201,11 @@
       "questions": [
         { "id": "p1-friends-1", "text": "How often do you see your friends?" },
         { "id": "p1-friends-2", "text": "What do you usually do together?" },
-        { "id": "p1-friends-3", "text": "Is it easy for you to make new friends?" },
+        {
+          "id": "p1-friends-3",
+          "text": "Is it easy for you to make new friends?",
+          "whyFollowup": "why"
+        },
         { "id": "p1-friends-4", "text": "Do you still keep in touch with friends from school?" }
       ]
     },
@@ -142,12 +213,17 @@
       "id": "shopping",
       "title": "shopping",
       "questions": [
-        { "id": "p1-shopping-1", "text": "Do you enjoy going shopping?" },
-        { "id": "p1-shopping-2", "text": "Do you buy more things online or in shops?" },
+        { "id": "p1-shopping-1", "text": "Do you enjoy going shopping?", "whyFollowup": "why" },
+        {
+          "id": "p1-shopping-2",
+          "text": "Do you buy more things online or in shops?",
+          "whyFollowup": "why"
+        },
         { "id": "p1-shopping-3", "text": "What was the last thing you bought for yourself?" },
         {
           "id": "p1-shopping-4",
-          "text": "Do you usually plan your shopping or decide in the moment?"
+          "text": "Do you usually plan your shopping or decide in the moment?",
+          "whyFollowup": "why"
         }
       ]
     },
@@ -156,8 +232,16 @@
       "title": "transport",
       "questions": [
         { "id": "p1-transport-1", "text": "How do you usually get to work or university?" },
-        { "id": "p1-transport-2", "text": "Is public transport good where you live?" },
-        { "id": "p1-transport-3", "text": "Do you enjoy long journeys by car, bus or train?" },
+        {
+          "id": "p1-transport-2",
+          "text": "Is public transport good where you live?",
+          "whyFollowup": "why"
+        },
+        {
+          "id": "p1-transport-3",
+          "text": "Do you enjoy long journeys by car, bus or train?",
+          "whyFollowup": "why"
+        },
         {
           "id": "p1-transport-4",
           "text": "How do you think transport in your city could be improved?"
@@ -169,14 +253,19 @@
       "title": "your daily routine",
       "questions": [
         { "id": "p1-routine-1", "text": "What time do you usually get up on a weekday?" },
-        { "id": "p1-routine-2", "text": "Which part of the day do you like the most?" },
+        {
+          "id": "p1-routine-2",
+          "text": "Which part of the day do you like the most?",
+          "whyFollowup": "why"
+        },
         {
           "id": "p1-routine-3",
           "text": "Is your weekend routine very different from your weekday one?"
         },
         {
           "id": "p1-routine-4",
-          "text": "Is there anything you would like to change about your routine?"
+          "text": "Is there anything you would like to change about your routine?",
+          "whyFollowup": "why"
         }
       ]
     }

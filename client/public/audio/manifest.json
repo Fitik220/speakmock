@@ -1543,6 +1543,41 @@
     "file": "harry/fu-generally.mp3",
     "durationMs": 3428,
     "hash": "145b15d9"
+   },
+   "ack-i-see": {
+    "file": "harry/ack-i-see.mp3",
+    "durationMs": 807,
+    "hash": "cf4071cb"
+   },
+   "ack-right": {
+    "file": "harry/ack-right.mp3",
+    "durationMs": 688,
+    "hash": "deb55a31"
+   },
+   "ack-okay": {
+    "file": "harry/ack-okay.mp3",
+    "durationMs": 717,
+    "hash": "d4e804c5"
+   },
+   "ack-mm-hm": {
+    "file": "harry/ack-mm-hm.mp3",
+    "durationMs": 594,
+    "hash": "79ae8b91"
+   },
+   "why": {
+    "file": "harry/why.mp3",
+    "durationMs": 532,
+    "hash": "50d99212"
+   },
+   "whynot": {
+    "file": "harry/whynot.mp3",
+    "durationMs": 882,
+    "hash": "57c59239"
+   },
+   "tell-more": {
+    "file": "harry/tell-more.mp3",
+    "durationMs": 1107,
+    "hash": "8ce3db0f"
    }
   },
   "emily": {
@@ -3075,6 +3110,41 @@
     "file": "emily/fu-generally.mp3",
     "durationMs": 3172,
     "hash": "145b15d9"
+   },
+   "ack-right": {
+    "file": "emily/ack-right.mp3",
+    "durationMs": 930,
+    "hash": "deb55a31"
+   },
+   "ack-okay": {
+    "file": "emily/ack-okay.mp3",
+    "durationMs": 626,
+    "hash": "d4e804c5"
+   },
+   "ack-i-see": {
+    "file": "emily/ack-i-see.mp3",
+    "durationMs": 763,
+    "hash": "cf4071cb"
+   },
+   "ack-mm-hm": {
+    "file": "emily/ack-mm-hm.mp3",
+    "durationMs": 682,
+    "hash": "79ae8b91"
+   },
+   "why": {
+    "file": "emily/why.mp3",
+    "durationMs": 856,
+    "hash": "50d99212"
+   },
+   "whynot": {
+    "file": "emily/whynot.mp3",
+    "durationMs": 897,
+    "hash": "57c59239"
+   },
+   "tell-more": {
+    "file": "emily/tell-more.mp3",
+    "durationMs": 1312,
+    "hash": "8ce3db0f"
    }
   }
  }

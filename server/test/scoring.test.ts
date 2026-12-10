@@ -1,6 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LlmError, type LlmRequest } from '../src/providers/llm/types.js';
-import { cleanMistakes, scoreTest, type ScoreAnswer } from '../src/scoring/score.js';
+import {
+  cleanMistakes,
+  cleanUpgrades,
+  MIN_SPEECH_SEC,
+  scoreTest,
+  type ScoreAnswer,
+  type TestMode,
+} from '../src/scoring/score.js';
 import {
   computeMetrics,
   disfluencies,
@@ -326,6 +333,54 @@ describe('scoreTest', () => {
       'uh',
       'um',
     ]);
+  });
+
+  it('needs less speech in the single-part modes', async () => {
+    const sec = (n: number) => [
+      input('p2', {
+        words: Array.from({ length: n }, (_, i) => ({ word: 'word', start: i, end: i + 1 })),
+      }),
+    ];
+    const status = async (n: number, mode: TestMode) =>
+      scoreTest(
+        sec(n),
+        {
+          llm: {
+            complete: async (r) => ({
+              text: r.system.includes('certified') ? criteria(6) : review(r),
+              usage,
+            }),
+          },
+          model: 'main',
+          fallbackModel: 'backup',
+          onUsage: () => {},
+        },
+        mode,
+      );
+    for (const [mode, need] of Object.entries(MIN_SPEECH_SEC) as [TestMode, number][]) {
+      expect(await status(need - 1, mode)).toMatchObject({ reason: 'speech', minSpeechSec: need });
+      expect(await status(need, mode)).toMatchObject({ status: 'done' });
+    }
+    expect(MIN_SPEECH_SEC).toEqual({ full: 90, p1: 60, p2: 45, p3: 60 });
+  });
+
+  it('keeps upgrades apart from mistakes', () => {
+    const text = 'The food is very good and he go there. I bump into friends.';
+    const wrong = [{ quote: 'he go', type: 'grammar' as const, fix: 'he goes', note: '' }];
+    const u = (quote: string, better: string, note = '') => ({ quote, better, note });
+    const kept = cleanUpgrades(
+      text,
+      [
+        u('the food is very good', 'the food is out of this world'),
+        u('he go there', 'he frequents it'), // a mistake, not an upgrade
+        u('never said', 'x'),
+        u('I bump into friends', 'I bump into friends!'),
+        u('friends', 'friends', 'comma'),
+      ],
+      wrong,
+    );
+    expect(kept.map((x) => x.quote)).toEqual(['The food is very good']);
+    expect(cleanUpgrades(text, null, [])).toEqual([]);
   });
 
   it('matches repeated quotes to separate places', () => {

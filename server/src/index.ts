@@ -6,10 +6,12 @@ import { createOpenRouterStt } from './providers/stt/openrouter.js';
 import { createSttQueue } from './stt/queue.js';
 import { createOpenRouterLlm } from './providers/llm/openrouter.js';
 import { createScorer } from './scoring/runner.js';
+import { createFollowupDecider } from './followup/decide.js';
 
 const storage = new LocalDiskStorage(config.uploadsDir);
+const llm = createOpenRouterLlm({ apiKey: config.openrouterKey, providers: config.llmProviders });
 const scorer = createScorer({
-  llm: createOpenRouterLlm({ apiKey: config.openrouterKey, providers: config.llmProviders }),
+  llm,
   model: config.llmModel,
   fallbackModel: config.llmFallbackModel,
 });
@@ -23,6 +25,8 @@ const stt = createSttQueue({
   pricePerSec: config.sttPricePerSec,
 });
 
+const followups = createFollowupDecider({ llm, model: config.llmModel, stt });
+
 if (!config.openrouterKey)
   console.warn('[server] OPENROUTER_API_KEY is not set — STT and scoring will fail');
 
@@ -35,6 +39,7 @@ const app = createApp({
   storage,
   stt,
   scorer,
+  followups,
   maxTestsPerDay: config.isDevelopment ? Infinity : config.maxTestsPerDay,
   unlimitedUserIds: config.unlimitedUserIds,
   allowRescore: config.isDevelopment,

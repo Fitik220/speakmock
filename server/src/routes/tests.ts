@@ -1,10 +1,11 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
-import { isValidObjectId } from 'mongoose';
+import { isValidObjectId, Types } from 'mongoose';
 import { TestSession } from '../models/TestSession.js';
 import { Answer } from '../models/Answer.js';
 import type { AudioStorage } from '../storage/audio.js';
 import type { SttQueue } from '../stt/queue.js';
+import type { FollowupDecider } from '../followup/decide.js';
 import { ScoreResult } from '../models/ScoreResult.js';
 import { inputKey, MAX_RUNS, type Scorer } from '../scoring/runner.js';
 
@@ -29,6 +30,7 @@ export interface TestsRouterDeps {
   storage: AudioStorage;
   stt: SttQueue;
   scorer: Scorer;
+  followups: FollowupDecider;
   maxTestsPerDay: number;
   unlimitedUserIds?: string[];
   /** POST /:id/rescore exists only in development. */
@@ -70,12 +72,29 @@ async function ownSession(req: UserRequest) {
   return s;
 }
 
+/**
+ * Who owns a test never changes, so it is remembered: uploads and follow-ups
+ * happen while the candidate waits, and every trip to the database counts.
+ */
+const owners = new Map<string, string>();
+const MAX_OWNERS = 5000;
+function rememberOwner(s: { id: string; userId: string }) {
+  if (owners.size >= MAX_OWNERS) owners.delete(owners.keys().next().value!);
+  owners.set(s.id, s.userId);
+}
+async function ownSessionId(req: UserRequest): Promise<{ id: string; _id: Types.ObjectId }> {
+  const id = String(req.params.id).toLowerCase();
+  if (owners.get(id) !== req.userId) rememberOwner(await ownSession(req));
+  return { id, _id: new Types.ObjectId(id) };
+}
+
 function publicAnswer(a: InstanceType<typeof Answer>) {
   return {
     answerId: a.answerId,
     part: a.part,
     questionId: a.questionId,
     questionText: a.questionText,
+    parentQuestionId: a.parentQuestionId,
     mimeType: a.mimeType,
     durationMs: a.durationMs,
     endedBy: a.endedBy,
@@ -108,6 +127,7 @@ async function publicScore(
   return {
     status: r.status,
     reason: r.reason,
+    minSpeechSec: r.minSpeechSec,
     overall: r.overall,
     criteria: r.criteria,
     metrics: r.metrics,
@@ -121,6 +141,7 @@ export function testsRouter({
   storage,
   stt,
   scorer,
+  followups,
   maxTestsPerDay,
   unlimitedUserIds = [],
   allowRescore = false,
@@ -197,6 +218,7 @@ export function testsRouter({
           part2CardId: String(b.part2CardId ?? '').slice(0, 80),
           voice: String(b.voice ?? '').slice(0, 40),
         });
+        rememberOwner({ id: s.id, userId: s.userId });
         res.status(201).json({ id: s.id, status: s.status });
       } catch (e) {
         // Two concurrent creates with the same clientSessionId.
@@ -212,7 +234,7 @@ export function testsRouter({
     '/:id/answers',
     (req, res, next) => upload.single('audio')(req, res, next),
     wrap(async (req, res) => {
-      const session = await ownSession(req);
+      const session = await ownSessionId(req);
       let meta: Record<string, unknown>;
       try {
         meta = JSON.parse(String(req.body?.meta ?? '{}')) as Record<string, unknown>;
@@ -227,14 +249,6 @@ export function testsRouter({
       const file = req.file;
       if (!noResponse && !file) throw new HttpError(400, 'audio file is required.');
       if (noResponse && file) throw new HttpError(400, 'A no-response answer has no audio.');
-
-      const existing = await Answer.findOne({ answerId });
-      if (existing) {
-        if (!existing.sessionId.equals(session._id))
-          throw new HttpError(409, 'answerId already used.');
-        res.status(200).json({ answer: publicAnswer(existing), duplicate: true });
-        return;
-      }
 
       let audioPath = '';
       let mimeType = '';
@@ -252,6 +266,7 @@ export function testsRouter({
           part: String(meta.part) as 'p1' | 'p2' | 'p3',
           questionId: String(meta.questionId).slice(0, 120),
           questionText: String(meta.questionText ?? '').slice(0, 500),
+          parentQuestionId: String(meta.parentQuestionId ?? '').slice(0, 120),
           audioPath,
           mimeType,
           durationMs: Math.max(0, Number(meta.durationMs) || 0),
@@ -264,13 +279,31 @@ export function testsRouter({
         });
       } catch (e) {
         if ((e as { code?: number }).code !== 11000) throw e;
-        const again = await Answer.findOne({ answerId });
-        res.status(200).json({ answer: again && publicAnswer(again), duplicate: true });
+        // Sent twice (the unique index on answerId noticed): keep the first one.
+        const first = await Answer.findOne({ answerId });
+        if (!first?.sessionId.equals(session._id))
+          throw new HttpError(409, 'answerId already used.');
+        res.status(200).json({ answer: publicAnswer(first), duplicate: true });
         return;
       }
-      if (!noResponse) void stt.enqueue(answerId);
+      if (file) void stt.enqueue(answerId, { answer: doc, audio: file.buffer });
       else void scorer.score(session.id); // may arrive after "finish"
       res.status(202).json({ answer: publicAnswer(doc) });
+    }),
+  );
+
+  // Part 3, live: ask a follow-up or move on? Called right after an answer ends,
+  // maybe before its audio has arrived. 503 = no decision in time, the client decides.
+  r.post(
+    '/:id/followup',
+    wrap(async (req, res) => {
+      const startedAt = Date.now();
+      const session = await ownSessionId(req);
+      const answerId = String((req.body as { answerId?: unknown } | undefined)?.answerId ?? '');
+      if (!CLIENT_ID.test(answerId)) throw new HttpError(400, 'Invalid answerId.');
+      const decision = await followups.decide(session.id, answerId, startedAt);
+      if (!decision) throw new HttpError(503, 'No decision in time.');
+      res.json(decision);
     }),
   );
 

@@ -28,6 +28,8 @@ const INSTRUCTIONS =
   'Calm, neutral British English IELTS examiner. Clear, moderate pace, friendly but professional. Short natural pause after commas.';
 const BITRATE_KBPS = 64;
 const CONCURRENCY = 3;
+/** About −40 dB. */
+const SILENCE_LEVEL = 300;
 const RETRIES = 4;
 
 const force = process.argv.includes('--force');
@@ -43,6 +45,23 @@ const exists = (p: string) =>
     () => true,
     () => false,
   );
+
+/**
+ * Short lines ("Okay.") come padded with silence to ~1.8 s, and the examiner
+ * would be late with the next question. Keep only a natural edge.
+ */
+function trimSilence(pcm: Buffer, rate: number): Buffer {
+  const at = (i: number) => Math.abs(pcm.readInt16LE(i * 2));
+  const total = Math.floor(pcm.length / 2);
+  let first = 0;
+  while (first < total && at(first) < SILENCE_LEVEL) first++;
+  let last = total - 1;
+  while (last > first && at(last) < SILENCE_LEVEL) last--;
+  if (first >= last) return pcm;
+  const from = Math.max(0, first - Math.round(rate * 0.04));
+  const to = Math.min(total, last + Math.round(rate * 0.2));
+  return pcm.subarray(from * 2, to * 2);
+}
 
 /** Raw 16-bit PCM → MP3 (mono, BITRATE_KBPS). */
 function encodeMp3(pcm: Buffer, sampleRate: number): Buffer {
@@ -147,7 +166,8 @@ async function main() {
     for (let job = jobs.shift(); job; job = jobs.shift()) {
       const { voiceId, line } = job;
       try {
-        const { pcm, rate } = await render(line, VOICES[voiceId].voice);
+        const { pcm: raw, rate } = await render(line, VOICES[voiceId].voice);
+        const pcm = trimSilence(raw, rate);
         const mp3 = encodeMp3(pcm, rate);
         const file = `${voiceId}/${line.id}.mp3`;
         await writeFile(join(AUDIO, file), mp3);

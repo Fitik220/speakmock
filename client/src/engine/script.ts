@@ -20,6 +20,13 @@ export const SCRIPT = {
   topicIntro: (t: Part1Topic) => L(`topic-intro-${t.id}`, `Let's talk about ${t.title}.`),
   thanks: L('thanks', 'Thank you.'),
 
+  /** Said at once after a Part 3 answer, while the follow-up is being chosen. */
+  acks: [L('ack-okay', 'Okay.'), L('ack-right', 'Right.'), L('ack-i-see', 'I see.')],
+  mmhm: L('ack-mm-hm', 'Mm-hm.'),
+  why: L('why', 'Why?'),
+  whynot: L('whynot', 'Why not?'),
+  tellMore: L('tell-more', 'Can you tell me a bit more?'),
+
   part2Intro: [
     L('p2-intro-1', "Now, in Part 2, I'm going to give you a topic."),
     L('p2-intro-2', "I'd like you to talk about it for one to two minutes."),

@@ -25,7 +25,9 @@ import {
 import { findQuote } from './quotes.js';
 import { median, overallBand } from './rounding.js';
 
-export const MIN_SPEECH_SEC = 90;
+export type TestMode = 'full' | PartId;
+/** Seconds of speech needed for a fair band. */
+export const MIN_SPEECH_SEC: Record<TestMode, number> = { full: 90, p1: 60, p2: 45, p3: 60 };
 export const MIN_ANSWERED_SHARE = 0.4;
 
 export interface ScoreAnswer extends AnswerInput {
@@ -60,12 +62,16 @@ const reviewSchema = z.object({
           note: z.string().nullish(),
         }),
       ),
+      upgrades: z
+        .array(z.object({ quote: z.string(), better: z.string(), note: z.string().nullish() }))
+        .nullish(),
       feedback: z.string().trim().min(1),
       better: z.string().trim().min(1),
     }),
   ),
 });
-type RawMistake = z.infer<typeof reviewSchema>['answers'][number]['mistakes'][number];
+type RawReview = z.infer<typeof reviewSchema>['answers'][number];
+type RawMistake = RawReview['mistakes'][number];
 
 export interface CriterionResult {
   band: number;
@@ -79,9 +85,17 @@ export interface Mistake {
   fix: string;
   note: string;
 }
+/** Correct, but could be stronger. */
+export interface Upgrade {
+  /** Exact substring of the transcript. */
+  quote: string;
+  better: string;
+  note: string;
+}
 export interface AnswerReview {
   answerId: string;
   mistakes: Mistake[];
+  upgrades: Upgrade[];
   feedback: string;
   better: string;
 }
@@ -102,6 +116,7 @@ export interface ScoredResult {
 export interface InsufficientResult {
   status: 'insufficient';
   reason: 'speech' | 'answers' | 'technical';
+  minSpeechSec: number;
   metrics: TestMetrics;
   promptVersion: string;
 }
@@ -115,10 +130,13 @@ export interface ScoreDeps {
 }
 
 /** Why there is not enough speech to judge, or null. */
-export function insufficiency(m: TestMetrics): InsufficientResult['reason'] | null {
+export function insufficiency(
+  m: TestMetrics,
+  minSpeechSec = MIN_SPEECH_SEC.full,
+): InsufficientResult['reason'] | null {
   const s = m.summary;
   const enoughAnswers = s.answers > 0 && s.withText / s.answers >= MIN_ANSWERED_SHARE;
-  if (enoughAnswers && m.total.speechSec >= MIN_SPEECH_SEC) return null;
+  if (enoughAnswers && m.total.speechSec >= minSpeechSec) return null;
   // Our failure, not the candidate's: some transcripts were lost.
   if (s.failed > 0) return 'technical';
   return enoughAnswers ? 'speech' : 'answers';
@@ -249,6 +267,29 @@ export function cleanMistakes(text: string, mistakes: RawMistake[]): Mistake[] {
   return [...kept, ...fillers];
 }
 
+const MAX_UPGRADES = 3;
+
+/** Upgrades that quote the answer, really change it and do not touch a mistake. */
+export function cleanUpgrades(
+  text: string,
+  upgrades: RawReview['upgrades'],
+  mistakes: Mistake[],
+): Upgrade[] {
+  const wrong = mistakes.filter((m) => m.type !== 'filler').map((m) => m.quote);
+  const seen = new Set<string>();
+  return (upgrades ?? [])
+    .flatMap((u): Upgrade[] => {
+      const quote = findQuote(text, u.quote);
+      const better = u.better.trim();
+      if (!quote || !better || seen.has(quote)) return [];
+      if (lettersOnly(better) === lettersOnly(quote) || WRITTEN.test(u.note ?? '')) return [];
+      if (wrong.some((w) => findQuote(quote, w) || findQuote(w, quote))) return [];
+      seen.add(quote);
+      return [{ quote, better, note: (u.note ?? '').trim() }];
+    })
+    .slice(0, MAX_UPGRADES);
+}
+
 async function reviewPart(
   deps: ScoreDeps,
   part: PartId,
@@ -268,9 +309,11 @@ async function reviewPart(
   );
   return answers.map((a) => {
     const r = value.answers.find((x) => x.ref === a.ref)!;
+    const mistakes = cleanMistakes(a.text, r.mistakes);
     return {
       answerId: a.answerId,
-      mistakes: cleanMistakes(a.text, r.mistakes),
+      mistakes,
+      upgrades: cleanUpgrades(a.text, r.upgrades, mistakes),
       feedback: r.feedback,
       better: r.better,
     };
@@ -287,10 +330,15 @@ function missingReason(a: ScoreAnswer): PromptAnswer['missing'] {
 export async function scoreTest(
   input: ScoreAnswer[],
   deps: ScoreDeps,
+  mode: TestMode = 'full',
 ): Promise<ScoredResult | InsufficientResult> {
   const metrics = computeMetrics(input);
-  const reason = insufficiency(metrics);
-  if (reason) return { status: 'insufficient', reason, metrics, promptVersion: PROMPT_VERSION };
+  const minSpeechSec = MIN_SPEECH_SEC[mode];
+  const reason = insufficiency(metrics, minSpeechSec);
+  if (reason) {
+    const promptVersion = PROMPT_VERSION;
+    return { status: 'insufficient', reason, minSpeechSec, metrics, promptVersion };
+  }
 
   const answers = input.map((a, i) => ({
     ref: `A${i + 1}`,
@@ -298,6 +346,7 @@ export async function scoreTest(
     part: a.part,
     question: a.questionText,
     longTurn: a.questionId.startsWith('card:'),
+    followup: a.questionId.startsWith('followup:'),
     text: a.text,
     missing: missingReason(a),
   }));

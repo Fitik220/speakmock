@@ -17,6 +17,8 @@ const answerSchema = new Schema(
     part: { type: String, enum: ['p1', 'p2', 'p3'], required: true },
     questionId: { type: String, required: true },
     questionText: { type: String, default: '' },
+    /** For follow-ups (questionId "followup:<id>"): the question they belong to. */
+    parentQuestionId: { type: String, default: '' },
     audioPath: { type: String, default: '' },
     mimeType: { type: String, default: '' },
     durationMs: { type: Number, default: 0 },

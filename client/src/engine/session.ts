@@ -9,7 +9,7 @@ import { createVad, type VadHandle } from '../audio/vad';
 import { VAD_NO_INPUT_MS, VAD_SILENCE_MS } from '../audio/constants';
 import { useSettings } from '../store/settings';
 import { createDriver, type Driver, type DriverEvent, type EngineEffects } from './driver';
-import { createSession, rewind, type EngineState } from './machine';
+import { createSession, rewind, TIMING, type EngineState } from './machine';
 import { buildPlan } from './plan';
 import { examiner } from './examiner';
 import { api, ApiError, type CreateTestBody } from '../api/client';
@@ -128,6 +128,14 @@ const effects: EngineEffects = {
       speechMs: entry.vad?.speechMs,
     };
   },
+
+  speechMs: () => active?.vad?.speechMs,
+
+  // Sent while the audio is still uploading: the server waits for it.
+  chooseFollowup: (state, answerId) =>
+    state.serverSessionId
+      ? api.followup(state.serverSessionId, answerId, TIMING.P3_DECISION_MS / SPEED)
+      : Promise.resolve(null),
 
   pauseRecording: () => {
     active?.vad?.setPaused(true);

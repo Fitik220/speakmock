@@ -50,7 +50,7 @@ export function createOpenRouterLlm(opts: OpenRouterLlmOptions): LlmProvider {
               { role: 'user', content: req.user },
             ],
           }),
-          signal: AbortSignal.timeout(opts.timeoutMs ?? 60_000),
+          signal: AbortSignal.timeout(req.timeoutMs ?? opts.timeoutMs ?? 60_000),
         });
         // The timeout covers the body too: OpenRouter sends headers early.
         const body = await res.text();

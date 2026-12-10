@@ -191,6 +191,7 @@ async function run(job: Job): Promise<void> {
       part: a.part,
       questionId: a.questionId,
       questionText: a.questionText,
+      parentQuestionId: a.parentQuestionId,
       durationMs: a.durationMs,
       speechMs: a.speechMs,
       endedBy: a.endedBy,

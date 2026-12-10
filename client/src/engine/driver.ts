@@ -3,7 +3,13 @@
 // persistence). No React and no browser APIs — effects are injected, so the
 // whole flow is testable with fake timers.
 import type { AnswerEndedBy } from '@shared/index';
-import { reduce, type EngineEvent, type EngineState } from './machine';
+import {
+  reduce,
+  upcomingLines,
+  type EngineEvent,
+  type EngineState,
+  type FollowupChoice,
+} from './machine';
 import type { Line } from './script';
 
 /** Events as sent by callers — the driver stamps `now` itself. */
@@ -29,6 +35,10 @@ export interface EngineEffects {
   startRecording(answerId: string, opts: { autoStopOnSilence: boolean }): Promise<boolean>;
   /** Stop; with keep=true store the audio and resolve its media info. */
   stopRecording(answerId: string, keep: boolean): Promise<RecordingMedia | null>;
+  /** Speech in the running recording so far. */
+  speechMs?(): number | undefined;
+  /** Part 3: ask the server what to do after this answer. null = no choice. */
+  chooseFollowup?(state: EngineState, answerId: string): Promise<FollowupChoice | null>;
   pauseRecording(): void;
   resumeRecording(): void;
   /** Called after every change except clock ticks. */
@@ -83,6 +93,7 @@ export function createDriver(initial: EngineState, opts: DriverOptions): Driver 
   function dispatch(ev: DriverEvent) {
     if (disposed) return;
     const full = { ...ev, now: clock() } as EngineEvent;
+    if (full.type === 'ANSWER_STOP') full.speechMs ??= fx.speechMs?.();
     const prev = state;
     const next = reduce(prev, full);
     if (next === prev) return;
@@ -112,6 +123,20 @@ export function createDriver(initial: EngineState, opts: DriverOptions): Driver 
           dispatch({ type: 'ANSWER_ABORTED', answerId: nextRec });
         }
       });
+    }
+
+    // ── Part 3 follow-up ──
+    const pending = next.decision;
+    if (pending && pending.result === null && pending.answerId !== prev.decision?.answerId) {
+      const { answerId } = pending;
+      const choice = fx.chooseFollowup?.(next, answerId) ?? Promise.resolve(null);
+      void choice
+        .catch(() => null)
+        .then((c) => dispatch({ type: 'FOLLOWUP', answerId, choice: c }));
+    }
+    if (prev.turnSeq !== next.turnSeq) {
+      const soon = upcomingLines(next);
+      if (soon.length) fx.preload?.(soon);
     }
 
     // ── pause ──
@@ -151,7 +176,11 @@ export function createDriver(initial: EngineState, opts: DriverOptions): Driver 
   const timer = setInterval(() => dispatch({ type: 'TICK' }), tickMs);
 
   // Kick off whatever the initial state needs (first line, a running answer).
-  react({ ...state, turn: { type: 'done' }, turnSeq: -1, paused: false }, state, 'RESUME');
+  react(
+    { ...state, turn: { type: 'done' }, turnSeq: -1, paused: false, decision: null },
+    state,
+    'RESUME',
+  );
 
   return {
     getState: () => state,

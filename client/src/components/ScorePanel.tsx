@@ -1,5 +1,5 @@
 // The top of Results: progress, bands with metrics, or why there are no bands.
-import type { PartId, TestMetrics, TestScore } from '@shared/index';
+import type { PartId, TestMetrics, TestMode, TestScore } from '@shared/index';
 import type { ResultsPhase } from '../engine/useServerTest';
 import { formatTime } from '../engine/format';
 import { Button } from './Button';
@@ -74,7 +74,7 @@ function insufficientText(score: TestScore): string {
     case 'answers':
       return `You answered ${m?.summary.withText ?? 0} of ${m?.summary.answers ?? 0} questions. We need answers to at least 40% of them to give you a fair band.`;
     default:
-      return `We heard ${spoke} of speech and need at least 1:30 to give you a fair band. Try to develop your answers: add a reason and an example.`;
+      return `We heard ${spoke} of speech and need at least ${formatTime(score.minSpeechSec ?? 90)} to give you a fair band. Try to develop your answers: add a reason and an example.`;
   }
 }
 
@@ -95,13 +95,19 @@ function fillersHint(m: TestMetrics): string {
   return counted < withText ? `${words} · in ${counted} of ${withText} answers` : words;
 }
 
-function Scores({ score, testMs }: { score: TestScore; testMs: number }) {
+function Scores({ score, testMs, mode }: { score: TestScore; testMs: number; mode: TestMode }) {
   const { criteria, overall, metrics: m } = score;
   if (!criteria || overall === null || !m) return null;
   const whole = Math.floor(overall);
   const half = overall !== whole;
   return (
     <>
+      {mode !== 'full' && (
+        <p className={s.partOnly}>
+          <InfoIcon />
+          Based on {PART_NAME[mode]} only — a full test gives a more reliable score
+        </p>
+      )}
       <section className={s.scoreRow} aria-label="Scores">
         <div className={s.overall}>
           <span className={s.overallLabel}>Estimated overall band</span>
@@ -163,11 +169,13 @@ function Scores({ score, testMs }: { score: TestScore; testMs: number }) {
 export function ScorePanel({
   phase,
   testMs,
+  mode,
   onRetryScore,
   onRetake,
 }: {
   phase: ResultsPhase;
   testMs: number;
+  mode: TestMode;
   onRetryScore: () => void;
   onRetake: () => void;
 }) {
@@ -175,7 +183,7 @@ export function ScorePanel({
     case 'progress':
       return <Progress phase={phase} />;
     case 'done':
-      return <Scores score={phase.score} testMs={testMs} />;
+      return <Scores score={phase.score} testMs={testMs} mode={mode} />;
     case 'insufficient':
       return (
         <Notice

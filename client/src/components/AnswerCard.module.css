@@ -7,6 +7,14 @@
   flex-direction: column;
   gap: 16px;
 }
+/* A follow-up sits under its question. */
+.followup {
+  margin-left: 32px;
+  border-left: 3px solid var(--c-border-input);
+}
+.followup .q {
+  font-size: 16px;
+}
 .top {
   display: flex;
   justify-content: space-between;
@@ -117,6 +125,9 @@
   .box {
     flex-basis: 100%;
   }
+  .followup {
+    margin-left: 16px;
+  }
 }
 
 .status {
@@ -164,6 +175,18 @@
 }
 .fixes strong {
   font-weight: 600;
+  color: var(--c-text);
+}
+.upgrades {
+  border: 1px dashed var(--c-border-input);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.upgrades .boxTitle {
+  color: var(--c-text-2);
+}
+.upgrades em {
+  font-style: normal;
   color: var(--c-text);
 }
 .fixNote {

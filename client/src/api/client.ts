@@ -1,6 +1,7 @@
 // Server API. The anonymous user is a UUID kept in localStorage and sent as
 // X-User-Id with every request.
 import type { TestMode, TestScore } from '@shared/index';
+import type { FollowupChoice } from '../engine/machine';
 
 const USER_KEY = 'speakmock:userId';
 
@@ -99,6 +100,7 @@ export interface AnswerMeta {
   part: string;
   questionId: string;
   questionText: string;
+  parentQuestionId?: string;
   durationMs: number;
   speechMs?: number;
   endedBy: string;
@@ -119,6 +121,10 @@ export const api = {
     }
     return call<{ answer: ServerAnswer }>(`/tests/${testId}/answers`, { method: 'POST', body: fd });
   },
+
+  /** Part 3: follow up on this answer or go on? */
+  followup: (testId: string, answerId: string, timeoutMs: number) =>
+    call<FollowupChoice>(`/tests/${testId}/followup`, json({ answerId }), timeoutMs),
 
   finish: (testId: string) =>
     call<{ status: string }>(`/tests/${testId}/finish`, { method: 'POST' }),

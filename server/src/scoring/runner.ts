@@ -64,6 +64,7 @@ const toInput = (a: AnswerDoc): ScoreAnswer => ({
 
 const BLANK = {
   reason: '',
+  minSpeechSec: null,
   overall: null,
   criteria: null,
   metrics: null,
@@ -114,6 +115,7 @@ export function createScorer(opts: ScorerOptions) {
         UsageLog.create({
           sessionId: session._id,
           kind: 'llm',
+          purpose: 'score',
           tokensIn: u.tokensIn,
           tokensOut: u.tokensOut,
           tokensCached: u.tokensCached,
@@ -128,6 +130,7 @@ export function createScorer(opts: ScorerOptions) {
     const result = await scoreTest(
       inTestOrder(answers.map((a) => a.toObject() as AnswerDoc)).map(toInput),
       { llm: opts.llm, model: opts.model, fallbackModel: opts.fallbackModel, onUsage, log },
+      session.mode,
     ).catch((e: Error) => ({ status: 'failed' as const, error: e.message.slice(0, 300) }));
     await Promise.all(logs);
     await ScoreResult.updateOne(of, {

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import type { PartId, TestMetrics } from './metrics.js';
 
-export const PROMPT_VERSION = '2026-12-10.3';
+export const PROMPT_VERSION = '2026-12-10.4';
 
 const descriptors = readFileSync(new URL('./descriptors.md', import.meta.url), 'utf8').replace(
   /^<!--.*?-->\s*/s,
@@ -16,6 +16,8 @@ export interface PromptAnswer {
   part: PartId;
   question: string;
   longTurn: boolean;
+  /** A short "Why?" / "Can you give me an example?" after the previous answer. */
+  followup: boolean;
   text: string;
   /** Set when there is no transcript. */
   missing?: 'no answer' | 'nothing audible' | 'technical failure';
@@ -38,6 +40,7 @@ How to rate
 - Features that are normal in native speech (contractions, short replies, starting with "and" or "so", ellipsis) are not mistakes.
 - Short answers are fine in Part 1. In Part 2 the candidate should speak for 1–2 minutes, and in Part 3 they should develop and justify ideas. Failure to extend limits FC, and limits what LR and GRA can show.
 - FC: combine the transcript with the measured data (speed, pauses, repetitions, fillers). Roughly 120–150 words per minute is natural for a fluent speaker, but pauses matter more than speed. The recogniser drops some fillers and repetitions, so real hesitation is never lower than measured.
+- A question marked "follow-up" was asked because of the answer before it: judge the two together as one exchange. Needing follow-ups is normal and is not a fault in itself.
 - Unanswered questions count against FC. Ignore answers marked "technical failure".
 - The test may contain only one or two of the three parts. Rate what is there.
 - ${ASR_RULE}
@@ -58,17 +61,24 @@ ${ASR_RULE}
 ${DATA_RULE}
 
 For every answer return:
-- mistakes: the mistakes that matter, in the order they appear, at most 8 for a normal answer and 14 for a Part 2 long turn. Empty if there are none: never invent mistakes, and do not mark correct informal speech.
+- mistakes: clear errors only, in the order they appear, at most 8 for a normal answer and 14 for a Part 2 long turn.
+  - The test for every item: would an educated native speaker say these words in this situation? If yes, the phrase is grammatically correct and natural, and it is NOT a mistake, even if you know a better one. Both British and American usage are correct. Informal speech, short replies, simple words and repeated words are not mistakes.
+  - If no, it is a mistake: a missing article or ending, a wrong form or a wrong word always goes here, never into upgrades.
+  - A good answer has no mistakes: return an empty list. Never invent one to have something to say.
   - quote: the shortest fragment that shows the mistake, copied character for character from the answer. Usually 1–5 words. Include a neighbouring word if the fragment alone would be ambiguous ("people is", not "is").
-  - type: "grammar" (wrong form, tense, agreement, article, word order), "vocabulary" (wrong or vague word, unnatural collocation, the same basic word repeated), "filler" (a false start, or an empty phrase used to stall; do NOT list single um, uh, er, hmm: they are marked automatically), or "pronunciation" (see below).
+  - type: "grammar" (wrong form, tense, agreement, article, word order), "vocabulary" (a wrong word, or a combination native speakers do not use), "filler" (a false start, or an empty phrase used to stall; do NOT list single um, uh, er, hmm: they are marked automatically), or "pronunciation" (see below).
   - fix: the corrected fragment, ready to replace the quote. Use "" for a filler.
   - note: the reason in at most 12 words.
 - "pronunciation" means: a word or phrase that makes no sense in this context and looks like the recogniser misheard something else, so the candidate was probably unclear. Put the likely intended words in fix. Use it only when the words really do not fit. A grammar mistake, an odd idea or a proper name is not a pronunciation problem.
+- upgrades: 0–3 places that are CORRECT but could be stronger. Only where the candidate used basic, vague or repeated words ("very good", "a lot of things", "nice") or a chain of flat sentences, and the new version is noticeably richer. If the phrase is already precise or idiomatic, leave it alone: a synonym of the same level ("bumping into" → "running into", "shop" → "store"), one more adverb ("far", "really", "completely") or added content is not an upgrade. Never repeat a place listed in mistakes. For a strong speaker most answers have an empty list.
+  - quote: copied character for character from the answer, 1–12 words.
+  - better: the stronger version, ready to replace the quote.
+  - note: what makes it stronger, in at most 12 words.
 - feedback: 1–2 sentences to the candidate ("you") with the most useful advice for this answer. Mention something done well if there is something. No band numbers.
 - better: how a band 7+ speaker would give the same answer. Do not just correct the mistakes: rephrase. Link the ideas into longer sentences, use more precise words, natural collocations and some complex structures (relative clauses, conditionals, contrast). Keep the candidate's own ideas, facts and opinion and invent no new facts. About the same length; a very short answer may grow to two sentences. Leave out remarks about not knowing a word and closing phrases like "that's all". Only if the original is already fully at that level, repeat it unchanged. Natural spoken English with contractions, not an essay. No fillers.
 
 Reply with one JSON object and nothing else, with every answer present exactly once:
-{"answers":[{"ref":string,"mistakes":[{"quote":string,"type":"grammar"|"vocabulary"|"filler"|"pronunciation","fix":string,"note":string}],"feedback":string,"better":string}]}`;
+{"answers":[{"ref":string,"mistakes":[{"quote":string,"type":"grammar"|"vocabulary"|"filler"|"pronunciation","fix":string,"note":string}],"upgrades":[{"quote":string,"better":string,"note":string}],"feedback":string,"better":string}]}`;
 
 const PART_TITLE: Record<PartId, string> = {
   p1: 'Part 1 (introduction and interview)',
@@ -84,7 +94,9 @@ function transcript(answers: PromptAnswer[]): string {
       part = a.part;
       out.push(`\n## ${PART_TITLE[part]}`);
     }
-    out.push(`\n[${a.ref}]${a.longTurn ? ' (long turn, up to 2 minutes)' : ''}`);
+    out.push(
+      `\n[${a.ref}]${a.longTurn ? ' (long turn, up to 2 minutes)' : a.followup ? ' (follow-up to the previous answer)' : ''}`,
+    );
     out.push(`Examiner: ${a.question}`);
     out.push(`Candidate: ${a.missing ? `(${a.missing})` : a.text}`);
   }

@@ -16,6 +16,7 @@ export function allLines(bank: QuestionBank): Line[] {
       out.set(l.id, l);
     });
 
+  add(...SCRIPT.acks, SCRIPT.mmhm, SCRIPT.why, SCRIPT.whynot, SCRIPT.tellMore);
   add(...SCRIPT.greeting, SCRIPT.thanks, ...SCRIPT.part2Intro, ...SCRIPT.part2Start);
   add(...SCRIPT.part2Resume, ...SCRIPT.endFull, ...SCRIPT.endPart(1));
   add(...SCRIPT.endPart(2), ...SCRIPT.endPart(3));
