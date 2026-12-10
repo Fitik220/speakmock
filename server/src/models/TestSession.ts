@@ -17,6 +17,10 @@ const testSessionSchema = new Schema(
     },
     startedAt: { type: Date, default: () => new Date(), index: true },
     finishedAt: { type: Date, default: null },
+    /** Test time without pauses, from the client. null in tests before Stage 7. */
+    durationMs: { type: Number, default: null },
+    /** Made while developing: `npm run db:purge-dev` removes it. */
+    isDev: { type: Boolean, default: false, index: true },
   },
   { versionKey: false },
 );

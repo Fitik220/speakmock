@@ -21,7 +21,7 @@ function sim(mode: TestMode) {
     sessionId: 's1',
     mode,
     // Every topic, so that setQuestion can reach any question.
-    plan: { ...buildPlan('p2-beautiful-city', () => 0), topics: bank.part1Topics },
+    plan: { ...buildPlan('p2-beautiful-city', { rnd: () => 0 }), topics: bank.part1Topics },
     autoStart: false,
     createdAt: 0,
   });
@@ -195,6 +195,39 @@ describe('Part 3: follow-ups', () => {
     t.choice(null);
     t.ackDone();
     expect(t.said()).toEqual([SCRIPT.tellMore.text]);
+  });
+
+  it('takes turns without the server and never repeats itself at once', () => {
+    const t = sim('p3');
+    const asked: string[] = [];
+    while (asked.length < 5 && t.s.stage !== 'finished') {
+      if (t.s.question) t.s.question.text = 'What do people like?';
+      t.answer(5 * S);
+      t.choice(null);
+      t.ackDone();
+      asked.push(t.s.question!.id);
+      t.answer(5 * S);
+    }
+    expect(asked).toEqual([
+      'followup:tell-more',
+      'followup:fu-why',
+      'followup:fu-example',
+      'followup:tell-more',
+      'followup:fu-why',
+    ]);
+  });
+
+  it('does not answer a "Why…?" question with "Why do you think that is?"', () => {
+    const t = sim('p3');
+    t.answer(5 * S);
+    t.choice(null);
+    t.ackDone();
+    t.answer(5 * S);
+    t.s.question!.text = 'Why is it so?';
+    t.answer(5 * S);
+    t.choice(null);
+    t.ackDone();
+    expect(t.said()).toEqual(['Can you give me an example?']);
   });
 
   it('treats unknown and used ids as "next"', () => {

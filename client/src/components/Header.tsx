@@ -31,6 +31,12 @@ export function Header({ roomy, center, children }: HeaderProps) {
   );
 }
 
+export const HistoryLink = () => (
+  <Link to="/history" className={s.exit}>
+    History
+  </Link>
+);
+
 /** Right-side cluster for test screens: timer, Pause (practice mode), Settings gear, Exit. */
 export function TestHeaderActions({ timer }: { timer?: ReactNode }) {
   const navigate = useNavigate();

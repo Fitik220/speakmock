@@ -1,5 +1,7 @@
 // The top of Results: progress, bands with metrics, or why there are no bands.
 import type { PartId, TestMetrics, TestMode, TestScore } from '@shared/index';
+import type { PreviousTest } from '../api/client';
+import { CRITERIA, formatDay, formatDelta } from '../engine/history';
 import type { ResultsPhase } from '../engine/useServerTest';
 import { formatTime } from '../engine/format';
 import { Button } from './Button';
@@ -8,12 +10,7 @@ import { MetricTile } from './MetricTile';
 import { CheckCircleIcon, InfoIcon } from './icons';
 import s from '../screens/Results.module.css';
 
-const CRITERIA = [
-  ['FC', 'Fluency & Coherence'],
-  ['LR', 'Lexical Resource'],
-  ['GRA', 'Grammatical Range & Accuracy'],
-  ['PR', 'Pronunciation'],
-] as const;
+const CRITERIA_KEYS = ['FC', 'LR', 'GRA', 'PR'] as const;
 
 function Notice({
   title,
@@ -95,11 +92,22 @@ function fillersHint(m: TestMetrics): string {
   return counted < withText ? `${words} · in ${counted} of ${withText} answers` : words;
 }
 
-function Scores({ score, testMs, mode }: { score: TestScore; testMs: number; mode: TestMode }) {
+function Scores({
+  score,
+  testMs,
+  mode,
+  previous,
+}: {
+  score: TestScore;
+  testMs: number;
+  mode: TestMode;
+  previous: PreviousTest | null;
+}) {
   const { criteria, overall, metrics: m } = score;
   if (!criteria || overall === null || !m) return null;
   const whole = Math.floor(overall);
   const half = overall !== whole;
+  const delta = formatDelta(overall, previous?.overall);
   return (
     <>
       {mode !== 'full' && (
@@ -111,7 +119,14 @@ function Scores({ score, testMs, mode }: { score: TestScore; testMs: number; mod
       <section className={s.scoreRow} aria-label="Scores">
         <div className={s.overall}>
           <span className={s.overallLabel}>Estimated overall band</span>
-          <span className={s.overallScore}>{overall.toFixed(1)}</span>
+          <div className={s.overallRow}>
+            <span className={s.overallScore}>{overall.toFixed(1)}</span>
+            {previous && delta && (
+              <span className={s.overallDelta}>
+                <strong>{delta}</strong> since {formatDay(previous.startedAt)}
+              </span>
+            )}
+          </div>
           <div className={s.scaleBlock}>
             <div className={s.scale} aria-hidden="true">
               {Array.from({ length: 9 }, (_, i) => i + 1).map((n) => (
@@ -128,10 +143,11 @@ function Scores({ score, testMs, mode }: { score: TestScore; testMs: number; mod
           </div>
         </div>
         <div className={s.criteria}>
-          {CRITERIA.map(([key, name]) => (
+          {CRITERIA_KEYS.map((key) => (
             <CriterionCard
               key={key}
-              name={name}
+              name={CRITERIA[key]}
+              delta={formatDelta(criteria[key].band, previous?.criteria[key])}
               score={criteria[key].band}
               note={criteria[key].rationale}
               badge={key === 'PR' ? 'Estimated' : undefined}
@@ -170,12 +186,14 @@ export function ScorePanel({
   phase,
   testMs,
   mode,
+  previous,
   onRetryScore,
   onRetake,
 }: {
   phase: ResultsPhase;
   testMs: number;
   mode: TestMode;
+  previous: PreviousTest | null;
   onRetryScore: () => void;
   onRetake: () => void;
 }) {
@@ -183,7 +201,7 @@ export function ScorePanel({
     case 'progress':
       return <Progress phase={phase} />;
     case 'done':
-      return <Scores score={phase.score} testMs={testMs} mode={mode} />;
+      return <Scores score={phase.score} testMs={testMs} mode={mode} previous={previous} />;
     case 'insufficient':
       return (
         <Notice

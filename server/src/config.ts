@@ -31,5 +31,7 @@ export const config = {
   maxTestsPerDay: num(process.env.MAX_TESTS_PER_DAY, 5),
   /** User ids the daily limit does not apply to. */
   unlimitedUserIds: list(process.env.DEV_UNLIMITED_USER_IDS, '').map((s) => s.toLowerCase()),
+  /** Real people who use a development server: never marked or purged as isDev. */
+  keepUserIds: list(process.env.KEEP_USER_IDS, '').map((s) => s.toLowerCase()),
   uploadsDir: str(process.env.UPLOADS_DIR, fileURLToPath(new URL('../uploads', import.meta.url))),
 };

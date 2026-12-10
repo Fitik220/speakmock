@@ -1,0 +1,44 @@
+.wrap {
+  position: relative;
+}
+.button {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--c-border-input);
+  border-radius: var(--r-btn);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font-size: 20px;
+  cursor: pointer;
+}
+.button:hover {
+  border-color: var(--c-text);
+}
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  padding: 6px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-btn-lg);
+  box-shadow: 0 8px 24px rgba(21, 23, 28, 0.12);
+}
+.item {
+  min-height: 44px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--c-rec-text);
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.item:hover {
+  background: var(--c-rec-light);
+}

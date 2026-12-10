@@ -63,6 +63,26 @@
   line-height: 0.9;
   font-weight: 700;
 }
+.overallRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.overallDelta {
+  font-size: 14px;
+  color: var(--c-dark-muted);
+}
+.overallDelta strong {
+  font-size: 18px;
+  color: #fff;
+}
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--c-text-2);
+}
 .scaleBlock {
   display: flex;
   flex-direction: column;
@@ -148,6 +168,10 @@
   }
 }
 @media (max-width: 767px) {
+  /* Does nothing yet, and the header has no room for it. */
+  .actions .download {
+    display: none;
+  }
   .main {
     padding: 24px 16px;
     gap: 24px;

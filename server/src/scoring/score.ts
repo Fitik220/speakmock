@@ -24,6 +24,7 @@ import {
 } from './prompt.js';
 import { findQuote } from './quotes.js';
 import { median, overallBand } from './rounding.js';
+import { MISTAKE_TAGS, type MistakeTag } from './tags.js';
 
 export type TestMode = 'full' | PartId;
 /** Seconds of speech needed for a fair band. */
@@ -50,7 +51,7 @@ export type CriterionKey = keyof Criteria;
 const CRITERIA: CriterionKey[] = ['FC', 'LR', 'GRA'];
 
 const MISTAKE_TYPES = ['grammar', 'vocabulary', 'filler', 'pronunciation'] as const;
-const reviewSchema = z.object({
+export const reviewSchema = z.object({
   answers: z.array(
     z.object({
       ref: z.string(),
@@ -58,6 +59,8 @@ const reviewSchema = z.object({
         z.object({
           quote: z.string(),
           type: z.enum(MISTAKE_TYPES),
+          // A tag outside the list is not worth a second, paid reply.
+          tag: z.enum(MISTAKE_TAGS).catch('other'),
           fix: z.string().nullish(),
           note: z.string().nullish(),
         }),
@@ -82,6 +85,8 @@ export interface Mistake {
   /** Exact substring of the transcript. */
   quote: string;
   type: (typeof MISTAKE_TYPES)[number];
+  /** Missing in results scored before Stage 7. */
+  tag?: MistakeTag;
   fix: string;
   note: string;
 }
@@ -259,11 +264,12 @@ export function cleanMistakes(text: string, mistakes: RawMistake[]): Mistake[] {
       if (lettersOnly(fix) === lettersOnly(quote) || WRITTEN.test(m.note ?? '')) return [];
     }
     seen.set(key, nth + 1);
-    return [{ quote, type: m.type, fix, note: (m.note ?? '').trim() }];
+    const tag = m.type === 'filler' ? 'filler-overuse' : m.tag;
+    return [{ quote, type: m.type, tag, fix, note: (m.note ?? '').trim() }];
   });
   const fillers = (text.match(/\p{L}+/gu) ?? [])
     .filter(isFiller)
-    .map((quote): Mistake => ({ quote, type: 'filler', fix: '', note: '' }));
+    .map((quote): Mistake => ({ quote, type: 'filler', tag: 'filler-overuse', fix: '', note: '' }));
   return [...kept, ...fillers];
 }
 

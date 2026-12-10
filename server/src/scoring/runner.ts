@@ -106,6 +106,11 @@ export function createScorer(opts: ScorerOptions) {
       { $set: { status: 'pending', inputKey: key, error: '', startedAt }, $inc: { runCount: 1 } },
       { upsert: true },
     );
+    // Deleted in the meantime: leave nothing behind.
+    if (!(await TestSession.exists({ _id: session._id }))) {
+      await ScoreResult.deleteOne(of);
+      return;
+    }
 
     let costUsd = 0;
     const logs: Promise<unknown>[] = [];

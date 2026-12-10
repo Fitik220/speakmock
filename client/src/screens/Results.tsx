@@ -1,18 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import type { Answer, PartId } from '@shared/index';
-import { Header } from '../components/Header';
-import { Button } from '../components/Button';
+import { useNavigate, useParams } from 'react-router-dom';
+import type { Answer, PartId, TestMode } from '@shared/index';
+import { AttemptMenu } from '../components/AttemptMenu';
+import { Header, HistoryLink } from '../components/Header';
+import { Button, ButtonLink } from '../components/Button';
 import { Tabs } from '../components/Tabs';
 import { AnswerCard, type AnswerStatus } from '../components/AnswerCard';
 import { ScorePanel } from '../components/ScorePanel';
-import { api, type ServerAnswer } from '../api/client';
+import { api, ApiError, type ServerAnswer, type ServerTest } from '../api/client';
 import { highlight } from '../engine/highlight';
 import { retryUpload, type UploadState } from '../engine/uploads';
 import { useServerTest } from '../engine/useServerTest';
-import { formatTime } from '../engine/format';
-import { closeFinished, useSession } from '../engine/session';
+import { formatDuration, formatTime } from '../engine/format';
+import { formatDateTime, MODE_NAME } from '../engine/history';
+import { bank, type TestPlan } from '../engine/plan';
+import { closeFinished, deleteAttempt, useSession } from '../engine/session';
 import { loadBlob } from '../engine/storage';
+import { toast } from '../store/toast';
 import s from './Results.module.css';
 
 const TABS: { id: PartId; label: string }[] = [
@@ -30,18 +34,17 @@ const LEGEND = [
   ['Possibly unclear', '--c-hl-unclear'],
 ] as const;
 
-function formatDuration(ms: number): string {
-  const sec = Math.round(ms / 1000);
-  return `${Math.floor(sec / 60)} min ${sec % 60} s`;
-}
-
 /** One <audio> for the whole page: playing a card stops the previous one. */
-function usePlayer() {
+function usePlayer(load: (a: Answer) => Promise<Blob | undefined>) {
   const [playing, setPlaying] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const url = useRef<string | null>(null);
+  /** The last card pressed: an earlier one may still be loading. */
+  const wanted = useRef<string | null>(null);
+  const loaded = useRef(new Map<string, Blob>());
 
   const stop = () => {
+    wanted.current = null;
     audio.current?.pause();
     audio.current = null;
     if (url.current) URL.revokeObjectURL(url.current);
@@ -54,8 +57,14 @@ function usePlayer() {
     const same = playing === a.id;
     stop();
     if (same) return;
-    const blob = await loadBlob(a.blobKey);
-    if (!blob) return;
+    wanted.current = a.id;
+    let blob = loaded.current.get(a.id);
+    if (!blob) {
+      blob = await load(a).catch(() => undefined);
+      if (blob) loaded.current.set(a.id, blob);
+    }
+    if (wanted.current !== a.id) return;
+    if (!blob) return toast("Couldn't load this recording.");
     url.current = URL.createObjectURL(blob);
     const el = new Audio(url.current);
     el.onended = stop;
@@ -96,14 +105,173 @@ function statusOf(
   }
 }
 
+/** Question id → topic. A topic no longer in the bank is simply not shown. */
+function topicNames(plan?: TestPlan): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const p of [
+    { intro: bank.part1Intro, topics: bank.part1Topics, cards: bank.cueCards },
+  ].concat(plan ? [{ intro: plan.intro, topics: plan.topics, cards: [plan.card] }] : [])) {
+    p.intro.forEach((q) => names.set(q.id, 'Introduction'));
+    [...p.topics, ...p.cards.flatMap((c) => c.part3)].forEach((t) =>
+      t.questions.forEach((q) => names.set(q.id, t.title)),
+    );
+  }
+  return names;
+}
+
+interface ResultsViewProps {
+  eyebrow: string;
+  mode: TestMode;
+  testMs: number;
+  answers: Answer[];
+  serverId: string | null;
+  loadAudio: (a: Answer) => Promise<Blob | undefined>;
+  /** Missing for old tests: the bank is enough. */
+  plan?: TestPlan;
+  /** The id in this browser, for a test that never reached the server. */
+  clientId?: string;
+}
+
+/** The test just finished (or the last one): state and recordings from this browser. */
 export default function Results() {
+  const session = useSession((st) => (st.state?.stage === 'finished' ? st.state : st.last));
+  // Just deleted: the route is about to change.
+  if (!session) return null;
+  return (
+    <ResultsView
+      key={session.sessionId}
+      eyebrow={`Test complete · ${formatDuration(session.clock)}`}
+      mode={session.mode}
+      testMs={session.clock}
+      answers={session.answers.filter((a) => a.durationMs > 0 || a.noResponse)}
+      serverId={session.serverSessionId ?? null}
+      loadAudio={(a) => loadBlob(a.blobKey)}
+      plan={session.plan}
+      clientId={session.sessionId}
+    />
+  );
+}
+
+const fromServer = (a: ServerAnswer, sessionId: string): Answer => ({
+  id: a.answerId,
+  sessionId,
+  part: a.part,
+  questionId: a.questionId,
+  questionText: a.questionText,
+  parentQuestionId: a.parentQuestionId || undefined,
+  blobKey: '',
+  mimeType: a.mimeType,
+  durationMs: a.durationMs,
+  startedAt: 0,
+  repeatsUsed: a.repeatsUsed,
+  autoStopped: a.endedBy !== 'user',
+  endedBy: a.endedBy,
+  noResponse: a.noResponse,
+});
+
+/** /results/:sessionId — any finished test of this user, all from the server. */
+export function PastResults() {
+  const { sessionId = '' } = useParams();
+  return <PastTest key={sessionId} id={sessionId} />;
+}
+
+function PastTest({ id }: { id: string }) {
+  const [test, setTest] = useState<ServerTest | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    let stop = false;
+    api.getTest(id).then(
+      (t) => !stop && setTest(t),
+      (e: ApiError) => !stop && setError(e),
+    );
+    return () => {
+      stop = true;
+    };
+  }, [id, tries]);
+
+  if (test?.session.status === 'finished') {
+    const { mode, startedAt, durationMs } = test.session;
+    const length = durationMs ? [formatDuration(durationMs)] : [];
+    return (
+      <ResultsView
+        eyebrow={[formatDateTime(startedAt), MODE_NAME[mode], ...length].join(' · ')}
+        mode={mode}
+        testMs={durationMs ?? 0}
+        answers={test.answers.map((a) => fromServer(a, id))}
+        serverId={id}
+        loadAudio={(a) => api.audio(id, a.id)}
+      />
+    );
+  }
+  const gone = error?.status === 404;
+  return (
+    <div className="page">
+      <Header>
+        <div className={s.actions}>
+          <HistoryLink />
+        </div>
+      </Header>
+      <main className={s.main}>
+        {!test && !error ? (
+          <p className={s.loading} role="status">
+            <span className="spinner" aria-hidden="true" />
+            Loading your results…
+          </p>
+        ) : (
+          <section className={s.pending}>
+            <div className={s.pendingText}>
+              <strong>
+                {test
+                  ? 'This test was not finished'
+                  : gone
+                    ? 'Test not found'
+                    : 'Couldn’t load this test'}
+              </strong>
+              <span>
+                {test
+                  ? 'Only finished tests have results.'
+                  : gone
+                    ? 'It may have been deleted, or it belongs to another browser.'
+                    : error?.message}
+              </span>
+              <div className={s.noticeAction}>
+                {test || gone ? (
+                  <ButtonLink to="/history">Go to History</ButtonLink>
+                ) : (
+                  <Button
+                    onClick={() => {
+                      setError(null);
+                      setTries(tries + 1);
+                    }}
+                  >
+                    Try again
+                  </Button>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function ResultsView({
+  eyebrow,
+  mode,
+  testMs,
+  answers,
+  serverId,
+  loadAudio,
+  plan,
+  clientId,
+}: ResultsViewProps) {
   const navigate = useNavigate();
-  const session = useSession((st) => (st.state?.stage === 'finished' ? st.state : st.last))!;
-  const answers = session.answers.filter((a) => a.durationMs > 0 || a.noResponse);
   const firstPart = (['p1', 'p2', 'p3'] as PartId[]).find((p) => answers.some((a) => a.part === p));
   const [tab, setTab] = useState<PartId>(firstPart ?? 'p1');
-  const player = usePlayer();
-  const serverId = session.serverSessionId ?? null;
+  const player = usePlayer(loadAudio);
+  const [deleting, setDeleting] = useState(false);
   const server = useServerTest(serverId, answers);
   const score = server.phase.kind === 'done' ? server.phase.score : null;
   const shortLongTurn = !!score?.metrics?.summary.part2Monologue?.short;
@@ -112,13 +280,20 @@ export default function Results() {
     closeFinished();
     navigate('/');
   };
+  const remove = async () => {
+    setDeleting(true);
+    try {
+      await deleteAttempt(serverId, clientId);
+      navigate('/history', { replace: true });
+    } catch (e) {
+      setDeleting(false);
+      toast(e instanceof ApiError ? e.message : "Couldn't delete this attempt. Try again.");
+    }
+  };
 
   // "Part 1 · Hometown", "Part 2 · Long turn · 1:47 of 2:00" (as in the design).
   const tags = useMemo(() => {
-    const topicOf = new Map<string, string>();
-    session.plan.intro.forEach((q) => topicOf.set(q.id, 'Introduction'));
-    session.plan.topics.forEach((t) => t.questions.forEach((q) => topicOf.set(q.id, t.title)));
-    session.plan.card.part3.forEach((p) => p.questions.forEach((q) => topicOf.set(q.id, p.title)));
+    const topicOf = topicNames(plan);
     return (a: Answer) => {
       if (a.parentQuestionId) return 'Follow-up question';
       if (a.questionId.startsWith('card:')) {
@@ -126,10 +301,11 @@ export default function Results() {
         return `Part 2 · Long turn · ${formatTime(a.durationMs / 1000)} of 2:00${short}`;
       }
       if (a.part === 'p2') return 'Part 2 · Round-off question';
-      const topic = topicOf.get(a.questionId) ?? '';
+      const topic = topicOf.get(a.questionId);
+      if (!topic) return PART_NAME[a.part];
       return `${PART_NAME[a.part]} · ${topic.charAt(0).toUpperCase()}${topic.slice(1)}`;
     };
-  }, [session.plan, shortLongTurn]);
+  }, [plan, shortLongTurn]);
 
   const list = answers.filter((a) => a.part === tab);
 
@@ -137,24 +313,27 @@ export default function Results() {
     <div className="page">
       <Header>
         <div className={s.actions}>
+          <HistoryLink />
           {/* PDF via window.print + print styles — later stage. */}
-          <Button variant="secondary" disabled title="Coming soon">
+          <Button variant="secondary" className={s.download} disabled title="Coming soon">
             Download report
           </Button>
           <Button onClick={retake}>Retake test</Button>
+          <AttemptMenu onDelete={() => void remove()} busy={deleting} />
         </div>
       </Header>
 
       <main className={s.main}>
         <div className={s.titleBlock}>
-          <span className="eyebrow">Test complete · {formatDuration(session.clock)}</span>
+          <span className="eyebrow">{eyebrow}</span>
           <h1 className={s.h1}>Your Speaking results</h1>
         </div>
 
         <ScorePanel
           phase={server.phase}
-          testMs={session.clock}
-          mode={session.mode}
+          testMs={testMs}
+          mode={mode}
+          previous={server.previous}
           onRetake={retake}
           onRetryScore={() => {
             if (!serverId) return;

@@ -1,5 +1,5 @@
 import type { TestMode } from '@shared/index';
-import { Header } from '../components/Header';
+import { Header, HistoryLink } from '../components/Header';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ArrowRightIcon, CheckCircleIcon, InfoIcon } from '../components/icons';
@@ -155,6 +155,7 @@ export default function Start() {
       <Header roomy>
         <div className={s.headRight}>
           <span className={s.tagline}>IELTS Speaking · Academic &amp; General</span>
+          <HistoryLink />
           <SettingsButton />
         </div>
       </Header>

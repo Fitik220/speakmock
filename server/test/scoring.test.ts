@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { LlmError, type LlmRequest } from '../src/providers/llm/types.js';
 import {
+  reviewSchema,
   cleanMistakes,
   cleanUpgrades,
   MIN_SPEECH_SEC,
@@ -325,6 +326,31 @@ describe('scoreTest', () => {
       g('he go', 'he goes', 'agreement'),
     ]);
     expect(kept.map((m) => m.quote)).toEqual(['he go']);
+  });
+
+  it('tags every mistake from the fixed list', () => {
+    const m = { type: 'grammar', fix: 'f', note: '' };
+    const parsed = reviewSchema.parse({
+      answers: [
+        {
+          ref: 'A1',
+          mistakes: [
+            { ...m, quote: 'he go', tag: 'subject-verb' },
+            { ...m, quote: 'in Monday', tag: 'made-up' },
+            { ...m, quote: 'two friend' },
+          ],
+          feedback: 'f',
+          better: 'b',
+        },
+      ],
+    });
+    const kept = cleanMistakes('Um, he go in Monday with two friend.', parsed.answers[0].mistakes);
+    expect(Object.fromEntries(kept.map((x) => [x.quote, x.tag]))).toEqual({
+      'he go': 'subject-verb',
+      'in Monday': 'other',
+      'two friend': 'other',
+      Um: 'filler-overuse',
+    });
   });
 
   it('marks every um / uh itself', () => {

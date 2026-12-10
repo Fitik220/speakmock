@@ -9,6 +9,7 @@
     "start": "node --env-file-if-exists=.env dist/index.js",
     "tts:samples": "tsx --env-file-if-exists=.env scripts/tts-samples.ts",
     "tts:build": "tsx --env-file-if-exists=.env scripts/tts-build.ts",
+    "db:purge-dev": "tsx --env-file-if-exists=.env scripts/db-purge-dev.ts",
     "test": "vitest run"
   },
   "dependencies": {

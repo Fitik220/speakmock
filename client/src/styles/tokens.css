@@ -43,6 +43,9 @@
   --c-hl-filler: #e4e4e0;
   --c-hl-unclear: #dbe3fb; /* not in the design: 4th mistake type (Stage 5) */
 
+  /* Progress chart: one hue the design has no token for (Stage 7) */
+  --c-chart-amber: #b98a1a;
+
   /* Typography */
   --font-body: Inter, system-ui, sans-serif;
   --font-display: 'Space Grotesk', sans-serif;

@@ -2,8 +2,9 @@
 // compared by version when calibrating (Stage 8).
 import { readFileSync } from 'node:fs';
 import type { PartId, TestMetrics } from './metrics.js';
+import { MISTAKE_TAGS } from './tags.js';
 
-export const PROMPT_VERSION = '2026-12-10.4';
+export const PROMPT_VERSION = '2026-12-10.5';
 
 const descriptors = readFileSync(new URL('./descriptors.md', import.meta.url), 'utf8').replace(
   /^<!--.*?-->\s*/s,
@@ -67,6 +68,7 @@ For every answer return:
   - A good answer has no mistakes: return an empty list. Never invent one to have something to say.
   - quote: the shortest fragment that shows the mistake, copied character for character from the answer. Usually 1–5 words. Include a neighbouring word if the fragment alone would be ambiguous ("people is", not "is").
   - type: "grammar" (wrong form, tense, agreement, article, word order), "vocabulary" (a wrong word, or a combination native speakers do not use), "filler" (a false start, or an empty phrase used to stall; do NOT list single um, uh, er, hmm: they are marked automatically), or "pronunciation" (see below).
+  - tag: exactly one of: ${MISTAKE_TAGS.join(', ')}. Choose by what has to be corrected: past-tense (a finished past event told in another tense), present-perfect (needed but not used, or used wrongly), articles (a, an or the is missing, extra or wrong), subject-verb ("he go", "people is"), plurals ("two friend", "many informations"), prepositions, word-order, comparatives ("more better"), word-choice (a wrong word), collocation (words that do not go together: "do a decision"), filler-overuse (every filler), other (anything else, and every "pronunciation").
   - fix: the corrected fragment, ready to replace the quote. Use "" for a filler.
   - note: the reason in at most 12 words.
 - "pronunciation" means: a word or phrase that makes no sense in this context and looks like the recogniser misheard something else, so the candidate was probably unclear. Put the likely intended words in fix. Use it only when the words really do not fit. A grammar mistake, an odd idea or a proper name is not a pronunciation problem.
@@ -78,7 +80,7 @@ For every answer return:
 - better: how a band 7+ speaker would give the same answer. Do not just correct the mistakes: rephrase. Link the ideas into longer sentences, use more precise words, natural collocations and some complex structures (relative clauses, conditionals, contrast). Keep the candidate's own ideas, facts and opinion and invent no new facts. About the same length; a very short answer may grow to two sentences. Leave out remarks about not knowing a word and closing phrases like "that's all". Only if the original is already fully at that level, repeat it unchanged. Natural spoken English with contractions, not an essay. No fillers.
 
 Reply with one JSON object and nothing else, with every answer present exactly once:
-{"answers":[{"ref":string,"mistakes":[{"quote":string,"type":"grammar"|"vocabulary"|"filler"|"pronunciation","fix":string,"note":string}],"upgrades":[{"quote":string,"better":string,"note":string}],"feedback":string,"better":string}]}`;
+{"answers":[{"ref":string,"mistakes":[{"quote":string,"type":"grammar"|"vocabulary"|"filler"|"pronunciation","tag":string,"fix":string,"note":string}],"upgrades":[{"quote":string,"better":string,"note":string}],"feedback":string,"better":string}]}`;
 
 const PART_TITLE: Record<PartId, string> = {
   p1: 'Part 1 (introduction and interview)',

@@ -17,7 +17,7 @@ const SPEECH_MS = 1000; // fake examiner: every line takes 1 s
 const S = 1000;
 
 /** Deterministic plan: first topic, given card. */
-const plan = (cardId = 'p2-beautiful-city') => buildPlan(cardId, () => 0);
+const plan = (cardId = 'p2-beautiful-city') => buildPlan(cardId, { rnd: () => 0 });
 
 function fakeEffects(opts: { speechFails?: boolean } = {}) {
   const log: string[] = [];
@@ -152,10 +152,37 @@ describe('Part 1 topics', () => {
     expect([...seen].sort()).toEqual(OPENING_TOPICS.flat().sort());
   });
 
+  it('does not repeat topics and cards until all have been used, then takes the oldest', () => {
+    const used = { part1Topics: [] as string[], part2Cards: [] as string[] };
+    const next = () => {
+      const p = buildPlan(RANDOM_CARD, { used });
+      const ids = { topics: p.topics.map((t) => t.id), card: p.card.id };
+      used.part1Topics = [...new Set([...ids.topics, ...used.part1Topics])];
+      used.part2Cards = [...new Set([ids.card, ...used.part2Cards])];
+      return ids;
+    };
+    const tests = Array.from({ length: 60 }, next);
+    const opening = tests.map((t) => t.topics[0]);
+    const general = tests.map((t) => t.topics[1]);
+    const cards = tests.map((t) => t.card);
+    expect(new Set(opening.slice(0, 4)).size).toBe(4);
+    expect(opening.slice(4, 8)).toEqual(opening.slice(0, 4));
+    expect(new Set(general.slice(0, 26)).size).toBe(26);
+    expect(general.slice(26, 52)).toEqual(general.slice(0, 26));
+    expect(new Set(cards.slice(0, 47)).size).toBe(47);
+    expect(cards[47]).toBe(cards[0]);
+  });
+
+  it('respects a chosen card and ignores unknown used ids', () => {
+    const used = { part1Topics: ['weather', 'p1-maps'], part2Cards: ['journey', 'p2-uniform'] };
+    expect(buildPlan('p2-uniform', { used }).card.id).toBe('p2-uniform');
+    expect(buildPlan(RANDOM_CARD, { used }).topics).toHaveLength(2);
+  });
+
   it('ignores ids that are no longer in the bank', () => {
     expect(bank.cueCards.map((c) => c.id)).toContain(buildPlan('place-liked').card.id);
     const part1Topics = bank.part1Topics.filter((t) => !OPENING_TOPICS.flat().includes(t.id));
-    expect(buildPlan(RANDOM_CARD, Math.random, { ...bank, part1Topics }).topics).toHaveLength(1);
+    expect(buildPlan(RANDOM_CARD, { b: { ...bank, part1Topics } }).topics).toHaveLength(1);
   });
 });
 
@@ -276,7 +303,7 @@ describe('Part 1', () => {
     const s = createSession({
       sessionId: 'x',
       mode: 'p1',
-      plan: buildPlan(RANDOM_CARD, () => 0),
+      plan: buildPlan(RANDOM_CARD, { rnd: () => 0 }),
       autoStart: false,
       createdAt: 0,
     });

@@ -97,10 +97,27 @@ export interface CriterionScore {
   rationale: string;
 }
 
+/** Same list as server/src/scoring/tags.ts. */
+export type MistakeTag =
+  | 'past-tense'
+  | 'present-perfect'
+  | 'articles'
+  | 'subject-verb'
+  | 'plurals'
+  | 'prepositions'
+  | 'word-order'
+  | 'comparatives'
+  | 'word-choice'
+  | 'collocation'
+  | 'filler-overuse'
+  | 'other';
+
 export interface Mistake {
   /** Exact substring of the transcript. */
   quote: string;
   type: 'grammar' | 'vocabulary' | 'filler' | 'pronunciation';
+  /** Missing in results scored before Stage 7. */
+  tag?: MistakeTag;
   /** Empty for fillers. */
   fix: string;
   note: string;
@@ -158,4 +175,45 @@ export interface TestScore {
   reviews: AnswerReview[];
   /** Parts without feedback because their review failed. */
   failedReviews: PartId[];
+}
+
+// ── History ──────────────────────────────────────────────────────────
+// Mirrors server/src/routes/history.ts.
+
+export interface Bands {
+  overall: number;
+  criteria: Record<'FC' | 'LR' | 'GRA' | 'PR', number>;
+}
+
+export interface HistoryTest {
+  id: string;
+  startedAt: string;
+  mode: TestMode;
+  status: 'active' | 'finished' | 'abandoned';
+  durationMs: number | null;
+  /** Empty for Part 1 alone. */
+  part2CardId: string;
+  scoreStatus: TestScore['status'] | null;
+  overall: Bands['overall'] | null;
+  criteria: Bands['criteria'] | null;
+}
+
+export interface RecurringIssue {
+  tag: MistakeTag;
+  count: number;
+  tests: number;
+  /** The user's own words. No fix for fillers. */
+  example: { quote: string; fix: string };
+}
+
+export interface TestHistory {
+  /** Newest first. */
+  tests: HistoryTest[];
+  issues: RecurringIssue[];
+}
+
+/** Most recently used first. */
+export interface UsedTopics {
+  part1Topics: string[];
+  part2Cards: string[];
 }

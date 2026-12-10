@@ -4,7 +4,8 @@ import Part1 from './screens/Part1';
 import Part2Prep from './screens/Part2Prep';
 import Part2Speak from './screens/Part2Speak';
 import Part3 from './screens/Part3';
-import Results from './screens/Results';
+import History from './screens/History';
+import Results, { PastResults } from './screens/Results';
 import { Toaster } from './components/Toaster';
 import { ResultsRoute, TestRoute } from './components/TestRoute';
 
@@ -53,6 +54,8 @@ export default function App() {
             </ResultsRoute>
           }
         />
+        <Route path="/results/:sessionId" element={<PastResults />} />
+        <Route path="/history" element={<History />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Toaster />

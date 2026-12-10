@@ -43,6 +43,8 @@ const app = createApp({
   maxTestsPerDay: config.isDevelopment ? Infinity : config.maxTestsPerDay,
   unlimitedUserIds: config.unlimitedUserIds,
   allowRescore: config.isDevelopment,
+  markDev: config.isDevelopment,
+  keepUserIds: config.keepUserIds,
   clientOrigin: config.clientOrigin,
 });
 const server = app.listen(config.port, () => {

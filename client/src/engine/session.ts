@@ -14,6 +14,8 @@ import { buildPlan } from './plan';
 import { examiner } from './examiner';
 import { api, ApiError, type CreateTestBody } from '../api/client';
 import {
+  useUploads,
+  withUploadsHeld,
   enqueueAnswer,
   enqueueFinish,
   initUploads,
@@ -21,7 +23,9 @@ import {
   registerSession,
 } from './uploads';
 import {
+  clearStorage,
   discardCurrent,
+  forgetLast,
   loadCurrent,
   loadLast,
   RESUME_MAX_AGE_MS,
@@ -37,6 +41,10 @@ export const SPEED: number = (() => {
   const v = Number(new URLSearchParams(location.search).get('speed'));
   return v > 0 ? v : 1;
 })();
+
+/** Opened with ?devtest: tests from this page load are marked isDev on the server. */
+const DEV_TEST =
+  typeof location !== 'undefined' && new URLSearchParams(location.search).has('devtest');
 
 interface SessionStore {
   /** IndexedDB has been read (guards wait for this). */
@@ -168,7 +176,7 @@ function queueUploads(state: EngineState) {
   }
   if (state.stage === 'finished' && finishedQueued !== state.sessionId) {
     finishedQueued = state.sessionId;
-    void enqueueFinish(state.sessionId);
+    void enqueueFinish(state.sessionId, state.clock);
   }
 }
 
@@ -180,6 +188,7 @@ function createBody(state: Pick<EngineState, 'sessionId' | 'mode' | 'plan'>): Cr
     practiceMode: st.showQuestionText,
     part2CardId: state.plan.card.id,
     voice: st.examinerVoice,
+    ...(DEV_TEST && { devTest: true }),
   };
 }
 
@@ -232,7 +241,9 @@ export interface StartOptions {
  */
 export async function startTest({ mode, cardId }: StartOptions): Promise<EngineState> {
   const sessionId = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  const plan = buildPlan(cardId);
+  // Topics of earlier tests are not repeated. Unknown (offline) → a random plan.
+  const used = await api.usedTopics().catch(() => undefined);
+  const plan = buildPlan(cardId, { used });
   const body = createBody({ sessionId, mode, plan });
   let serverSessionId: string | null = null;
   try {
@@ -296,6 +307,40 @@ export function closeFinished(): void {
     driver = null;
     setStore({ state: null });
   }
+}
+
+// ── deleting ────────────────────────────────────────────────────────────
+/** Throws ApiError if the server could not delete it; then nothing is deleted here either. */
+export async function deleteAttempt(serverId: string | null, sessionId?: string): Promise<void> {
+  const { last, state } = useSession.getState();
+  const local = [state, last].find(
+    (x) =>
+      x?.stage === 'finished' &&
+      (x.sessionId === sessionId || (!!serverId && x.serverSessionId === serverId)),
+  );
+  await withUploadsHeld(async () => {
+    if (serverId) {
+      await api.deleteTest(serverId).catch((e) => {
+        if (!(e instanceof ApiError && e.status === 404)) throw e; // already gone
+      });
+    }
+    if (!local) return;
+    await forgetLast(local.sessionId);
+    closeFinished();
+    setStore({ last: null });
+  });
+}
+
+/** "Delete all my data": on the server, then in this browser. */
+export async function deleteAllData(): Promise<void> {
+  await withUploadsHeld(async () => {
+    await api.deleteMe();
+    driver?.dispose();
+    driver = null;
+    await clearStorage();
+    useUploads.setState({ byAnswer: {} });
+    setStore({ state: null, saved: null, last: null, noInput: false });
+  });
 }
 
 // ── commands for the UI ─────────────────────────────────────────────────

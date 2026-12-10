@@ -1,7 +1,7 @@
 // Server view of a finished test for Results: transcripts and the score.
 import { useEffect, useState } from 'react';
 import type { Answer, TestScore } from '@shared/index';
-import { api, ApiError, type ServerAnswer } from '../api/client';
+import { api, ApiError, type PreviousTest, type ServerAnswer } from '../api/client';
 import { useUploads } from './uploads';
 
 const POLL_MS = 2000;
@@ -19,6 +19,7 @@ export type ResultsPhase =
 export function useServerTest(serverId: string | null, answers: Answer[]) {
   const [byId, setById] = useState<Record<string, ServerAnswer>>({});
   const [score, setScore] = useState<TestScore | null>(null);
+  const [previous, setPrevious] = useState<PreviousTest | null>(null);
   const [gone, setGone] = useState(false);
   const [tick, setTick] = useState(0);
   const uploads = useUploads((st) => st.byAnswer);
@@ -43,6 +44,7 @@ export function useServerTest(serverId: string | null, answers: Answer[]) {
         if (stop) return;
         setById(Object.fromEntries(t.answers.map((a) => [a.answerId, a])));
         setScore(t.score);
+        setPrevious(t.previous);
       } catch (e) {
         if (stop) return;
         if (e instanceof ApiError && e.status === 404) {
@@ -83,5 +85,5 @@ export function useServerTest(serverId: string | null, answers: Answer[]) {
     };
   })();
 
-  return { byId, uploads, phase, refresh: () => setTick((n) => n + 1) };
+  return { byId, uploads, phase, previous, refresh: () => setTick((n) => n + 1) };
 }

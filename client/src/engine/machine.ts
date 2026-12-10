@@ -278,12 +278,28 @@ function afterAnswer(s: EngineState, answerId: string, speechMs: number): Engine
 const ackFor = (answerId: string) =>
   SCRIPT.acks[parseInt(textHash(answerId), 16) % SCRIPT.acks.length];
 
+/** Without the server, in turn: the first one not asked yet, never the last one again. */
+const FALLBACKS: Line[] = [
+  SCRIPT.tellMore,
+  ...FOLLOWUPS.filter((f) => f.id === 'fu-why' || f.id === 'fu-example'),
+];
+function fallbackFollowup(s: EngineState): Line {
+  const asked = s.answers.flatMap((a) =>
+    a.questionId.startsWith('followup:') ? [a.questionId.slice('followup:'.length)] : [],
+  );
+  // "Why do you think…?" — "Why do you think that is?"
+  const asksWhy = /\bwhy\b/i.test(s.question?.text ?? '');
+  const usable = FALLBACKS.filter((l) => l.id !== asked.at(-1) && !(asksWhy && l.id === 'fu-why'));
+  // Never asked = -1; otherwise the one asked longest ago.
+  return usable.reduce((a, b) => (asked.lastIndexOf(b.id) < asked.lastIndexOf(a.id) ? b : a));
+}
+
 function chosenFollowup(s: EngineState, d: PendingDecision): Line | undefined {
   if (partElapsed(s) >= TIMING.P3_NEW_QUESTION_BEFORE_MS) return undefined;
   // Nothing was recorded after all.
   if (!s.answers.some((a) => a.id === d.answerId)) return undefined;
   if (d.result === null || d.result === 'unavailable') {
-    return d.speechMs < TIMING.P3_SHORT_ANSWER_MS ? SCRIPT.tellMore : undefined;
+    return d.speechMs < TIMING.P3_SHORT_ANSWER_MS ? fallbackFollowup(s) : undefined;
   }
   const { action, followupId } = d.result;
   if (action !== 'followup') return undefined;
@@ -311,7 +327,7 @@ export function upcomingLines(s: EngineState): Line[] {
   }
   if (s.decision) {
     const t = next({ ...s, decision: null }).turn;
-    return [SCRIPT.tellMore, ...(t.type === 'examiner' ? t.lines.slice(0, 2) : [])];
+    return [fallbackFollowup(s), ...(t.type === 'examiner' ? t.lines.slice(0, 2) : [])];
   }
   return [];
 }

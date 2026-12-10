@@ -26,6 +26,8 @@ interface AnswerJob extends JobBase {
 }
 interface FinishJob extends JobBase {
   kind: 'finish';
+  /** Test time without pauses. */
+  durationMs?: number;
 }
 type Job = AnswerJob | FinishJob;
 
@@ -147,7 +149,7 @@ export async function enqueueAnswer(answer: Answer): Promise<void> {
 }
 
 /** Tell the server the test is over (after the answers queued before it). */
-export async function enqueueFinish(clientSessionId: string): Promise<void> {
+export async function enqueueFinish(clientSessionId: string, durationMs: number): Promise<void> {
   await putIfAbsent({
     kind: 'finish',
     key: `upload:${clientSessionId}-finish`,
@@ -156,6 +158,7 @@ export async function enqueueFinish(clientSessionId: string): Promise<void> {
     attempts: 0,
     state: 'queued',
     error: '',
+    durationMs,
   });
   void pump();
 }
@@ -174,7 +177,7 @@ export async function retryUpload(answerId: string): Promise<void> {
 async function run(job: Job): Promise<void> {
   const testId = await serverIdFor(job.clientSessionId);
   if (job.kind === 'finish') {
-    await api.finish(testId);
+    await api.finish(testId, job.durationMs);
     return;
   }
   const a = job.answer;
@@ -207,9 +210,24 @@ let pumping: Promise<void> | null = null;
 let retryTimer: number | undefined;
 /** pump() was called while a pass was running: that pass may have missed the new job. */
 let pumpAgain = false;
+/** Deleting data: nothing may be sent or written back meanwhile. */
+let held = 0;
+
+/** Runs `fn` with the queue stopped (after the request in progress, if any). */
+export async function withUploadsHeld<T>(fn: () => Promise<T>): Promise<T> {
+  held++;
+  try {
+    await pumping;
+    return await fn();
+  } finally {
+    held--;
+    void pump();
+  }
+}
 
 /** Work through the queue, oldest first, one request at a time. */
 export function pump(): Promise<void> {
+  if (held) return pumping ?? Promise.resolve();
   if (pumping) {
     pumpAgain = true;
     return pumping;
@@ -217,7 +235,7 @@ export function pump(): Promise<void> {
   pumpAgain = false;
   window.clearTimeout(retryTimer);
   pumping = (async () => {
-    for (;;) {
+    while (!held) {
       const all = (await safe(keys<string>(idbStore))) ?? [];
       const jobs: Job[] = [];
       for (const k of all) {

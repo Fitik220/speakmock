@@ -1,0 +1,264 @@
+.headRight {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.main {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.titleBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.h1,
+.h2,
+.h3 {
+  margin: 0;
+  font-family: var(--font-display);
+}
+.h1 {
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 700;
+}
+.h2 {
+  font-size: 26px;
+  font-weight: 600;
+}
+.h3 {
+  font-size: 18px;
+  font-weight: 600;
+}
+.sub {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--c-text-2);
+}
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--c-text-2);
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.stats,
+.issues {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.issues,
+.attempts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  min-width: 0;
+  padding: 22px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+}
+.chartWait {
+  height: 352px;
+}
+.issues .card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.issueHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.count {
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+.example,
+.hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.example {
+  padding: 12px 14px;
+  border-radius: var(--r-btn-lg);
+  background: var(--c-bg);
+  color: var(--c-text-body);
+}
+.hint {
+  color: var(--c-text-muted);
+}
+.attempts {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.attempt {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px 120px;
+  align-items: center;
+  gap: 24px;
+  padding: 20px 22px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-card);
+  color: var(--c-text);
+  text-decoration: none;
+}
+.attempt:hover {
+  border-color: var(--c-text);
+  color: var(--c-text);
+}
+.attemptText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.attemptMeta {
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+.attemptMode {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+}
+.attemptTopic {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--c-text-muted);
+}
+.bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+}
+.bar {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 10px;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.barName {
+  color: var(--c-text-2);
+  text-decoration: none;
+}
+.barValue {
+  font-weight: 600;
+  text-align: right;
+}
+.track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--c-accent-light);
+  overflow: hidden;
+}
+.fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--c-accent);
+}
+.band,
+.noBand {
+  grid-column: 3;
+  text-align: right;
+}
+.band {
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+}
+.noBand {
+  font-size: 14px;
+  color: var(--c-text-2);
+}
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 32px;
+  background: var(--c-surface);
+  border: 1px dashed var(--c-border-input);
+  border-radius: var(--r-card-xl);
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+.deleteAll {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 13px;
+  color: var(--c-rec-text);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.deleteAll:disabled {
+  cursor: default;
+  text-decoration: none;
+}
+
+@media (max-width: 1023px) {
+  .issues {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .main {
+    padding: 24px 16px;
+    gap: 28px;
+  }
+  .h1 {
+    font-size: 32px;
+  }
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stats > :last-child {
+    grid-column: 1 / -1;
+  }
+  .card {
+    padding: 16px;
+  }
+  .attempt {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 14px 16px;
+    padding: 18px;
+  }
+  .band,
+  .noBand {
+    grid-area: 1 / 2;
+  }
+  .bars {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

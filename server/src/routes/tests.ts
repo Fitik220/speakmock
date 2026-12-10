@@ -1,14 +1,17 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import multer from 'multer';
-import { isValidObjectId, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { TestSession } from '../models/TestSession.js';
 import { Answer } from '../models/Answer.js';
 import type { AudioStorage } from '../storage/audio.js';
 import type { SttQueue } from '../stt/queue.js';
 import type { FollowupDecider } from '../followup/decide.js';
 import { ScoreResult } from '../models/ScoreResult.js';
-import { overallBand } from '../scoring/rounding.js';
 import { inputKey, MAX_RUNS, type Scorer } from '../scoring/runner.js';
+import { SpentTest } from '../models/SpentTest.js';
+import { deleteSessions } from '../history/delete.js';
+import { bandsOf, durationOf, previousFull } from '../history/summary.js';
+import { HttpError, ownSession, requireUser, wrap, type UserRequest } from './http.js';
 
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 /** Accepted containers (codecs parameter ignored) → file extension. */
@@ -21,7 +24,6 @@ export const AUDIO_TYPES: Record<string, string> = {
 const ABANDON_AFTER_MS = 6 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CLIENT_ID = /^[A-Za-z0-9_-]{6,80}$/;
 const MODES = ['full', 'p1', 'p2', 'p3'];
 const PARTS = ['p1', 'p2', 'p3'];
@@ -36,41 +38,10 @@ export interface TestsRouterDeps {
   unlimitedUserIds?: string[];
   /** POST /:id/rescore exists only in development. */
   allowRescore?: boolean;
-}
-
-type UserRequest = Request & { userId: string };
-
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-/** Anonymous user: a UUID the client keeps in localStorage. */
-function requireUser(req: Request, res: Response, next: NextFunction) {
-  const id = req.get('X-User-Id') ?? '';
-  if (!UUID.test(id)) {
-    res.status(400).json({ error: 'Missing or invalid X-User-Id header.' });
-    return;
-  }
-  (req as UserRequest).userId = id.toLowerCase();
-  next();
-}
-
-const wrap =
-  (fn: (req: UserRequest, res: Response) => Promise<void>) =>
-  (req: Request, res: Response, next: NextFunction) =>
-    fn(req as UserRequest, res).catch(next);
-
-async function ownSession(req: UserRequest) {
-  const id = String(req.params.id);
-  if (!isValidObjectId(id)) throw new HttpError(404, 'Test not found.');
-  const s = await TestSession.findById(id);
-  if (!s || s.userId !== req.userId) throw new HttpError(404, 'Test not found.');
-  return s;
+  /** Mark new sessions as isDev (removed by `npm run db:purge-dev`). */
+  markDev?: boolean;
+  /** Real people who use a development server: their tests are never isDev. */
+  keepUserIds?: string[];
 }
 
 /**
@@ -82,6 +53,9 @@ const MAX_OWNERS = 5000;
 function rememberOwner(s: { id: string; userId: string }) {
   if (owners.size >= MAX_OWNERS) owners.delete(owners.keys().next().value!);
   owners.set(s.id, s.userId);
+}
+export function forgetOwners(ids: string[]) {
+  ids.forEach((id) => owners.delete(id));
 }
 async function ownSessionId(req: UserRequest): Promise<{ id: string; _id: Types.ObjectId }> {
   const id = String(req.params.id).toLowerCase();
@@ -129,8 +103,7 @@ async function publicScore(
     status: r.status,
     reason: r.reason,
     minSpeechSec: r.minSpeechSec,
-    // From the criteria, so results scored before the rounding changed agree too.
-    overall: r.criteria ? overallBand(Object.values(r.criteria).map((c) => c.band)) : r.overall,
+    overall: bandsOf(r.criteria)?.overall ?? null,
     criteria: r.criteria,
     metrics: r.metrics,
     reviews: r.reviews,
@@ -147,6 +120,8 @@ export function testsRouter({
   maxTestsPerDay,
   unlimitedUserIds = [],
   allowRescore = false,
+  markDev = false,
+  keepUserIds = [],
 }: TestsRouterDeps): Router {
   const r = Router();
   r.use(requireUser);
@@ -180,17 +155,22 @@ export function testsRouter({
       const limit = unlimitedUserIds.includes(req.userId) ? Infinity : maxTestsPerDay;
       const ip = req.ip ?? '';
       const since = new Date(Date.now() - DAY_MS);
+      // Deleted tests count too, or deleting would reset the limit.
+      const startsOf = async (who: { userId: string } | { ip: string }) => {
+        const q = { ...who, startedAt: { $gte: since } };
+        const lists = await Promise.all([
+          TestSession.find(q, { startedAt: 1 }).lean(),
+          SpentTest.find(q, { startedAt: 1 }).lean(),
+        ]);
+        return lists.flat().map((x) => x.startedAt.getTime());
+      };
       const [byUser, byIp] = await Promise.all([
-        TestSession.countDocuments({ userId: req.userId, startedAt: { $gte: since } }),
-        ip ? TestSession.countDocuments({ ip, startedAt: { $gte: since } }) : 0,
+        startsOf({ userId: req.userId }),
+        ip ? startsOf({ ip }) : [],
       ]);
-      if (byUser >= limit || byIp >= limit) {
-        const oldest = await TestSession.findOne(
-          byUser >= limit
-            ? { userId: req.userId, startedAt: { $gte: since } }
-            : { ip, startedAt: { $gte: since } },
-        ).sort({ startedAt: 1 });
-        const retryAt = oldest ? oldest.startedAt.getTime() + DAY_MS : Date.now() + DAY_MS;
+      if (byUser.length >= limit || byIp.length >= limit) {
+        const oldest = Math.min(Date.now(), ...(byUser.length >= limit ? byUser : byIp));
+        const retryAt = oldest + DAY_MS;
         const hours = Math.max(1, Math.ceil((retryAt - Date.now()) / 3_600_000));
         res.set('Retry-After', String(Math.ceil((retryAt - Date.now()) / 1000)));
         res.status(429).json({
@@ -219,6 +199,7 @@ export function testsRouter({
           practiceMode: b.practiceMode !== false,
           part2CardId: String(b.part2CardId ?? '').slice(0, 80),
           voice: String(b.voice ?? '').slice(0, 40),
+          isDev: (markDev || b.devTest === true) && !keepUserIds.includes(req.userId),
         });
         rememberOwner({ id: s.id, userId: s.userId });
         res.status(201).json({ id: s.id, status: s.status });
@@ -337,6 +318,8 @@ export function testsRouter({
       if (s.status !== 'finished') {
         s.status = 'finished';
         s.finishedAt = new Date();
+        const ms = (req.body as { durationMs?: unknown } | undefined)?.durationMs;
+        if (typeof ms === 'number' && ms >= 0 && ms < DAY_MS) s.durationMs = Math.round(ms);
         await s.save();
       }
       void scorer.score(s.id);
@@ -379,8 +362,11 @@ export function testsRouter({
       const score = await publicScore(s, answers);
       // Self-healing: a finished test without a result gets one when it is opened.
       if (score?.status === 'pending' && !scorer.isRunning(s.id)) void scorer.score(s.id);
+      const compare = s.mode === 'full' && score?.status === 'done';
       res.json({
         score,
+        // For a scored full test: the full test before it.
+        previous: compare ? await previousFull(s) : null,
         session: {
           id: s.id,
           clientSessionId: s.clientSessionId,
@@ -391,18 +377,63 @@ export function testsRouter({
           status: s.status,
           startedAt: s.startedAt,
           finishedAt: s.finishedAt,
+          durationMs: durationOf(s),
         },
         answers: answers.map(publicAnswer),
       });
     }),
   );
 
-  // Errors of this router (multer limits, validation) as JSON.
+  // The recording. Supports Range, so a player can seek.
+  r.get(
+    '/:id/answers/:answerId/audio',
+    wrap(async (req, res) => {
+      const session = await ownSession(req);
+      const a = await Answer.findOne({
+        answerId: String(req.params.answerId),
+        sessionId: session._id,
+      }).lean();
+      const audio = a?.audioPath ? await storage.get(a.audioPath).catch(() => null) : null;
+      if (!a || !audio) throw new HttpError(404, 'Recording not found.');
+
+      const base = a.mimeType.split(';')[0].trim().toLowerCase();
+      res.set({
+        'Content-Type': AUDIO_TYPES[base] ? base : 'application/octet-stream',
+        'Accept-Ranges': 'bytes',
+        // Somebody's voice: no copies in caches, so nothing is left after it is deleted.
+        'Cache-Control': 'private, no-store',
+      });
+      const ranges = req.range(audio.length);
+      if (ranges === -1) {
+        res.status(416).set('Content-Range', `bytes */${audio.length}`).end();
+        return;
+      }
+      // No range, several at once or a malformed header: the whole file is a valid reply.
+      if (!Array.isArray(ranges) || ranges.type !== 'bytes' || ranges.length !== 1) {
+        res.set('Content-Length', String(audio.length)).end(audio);
+        return;
+      }
+      const { start, end } = ranges[0];
+      res.status(206).set({
+        'Content-Range': `bytes ${start}-${end}/${audio.length}`,
+        'Content-Length': String(end - start + 1),
+      });
+      res.end(audio.subarray(start, end + 1));
+    }),
+  );
+
+  r.delete(
+    '/:id',
+    wrap(async (req, res) => {
+      const s = await ownSession(req);
+      forgetOwners([s.id]);
+      await deleteSessions([s._id], storage, { keepLimit: true });
+      res.json({ ok: true });
+    }),
+  );
+
+  // Upload errors (multer) as JSON.
   r.use((err: unknown, _req: Request, res: Response, next: NextFunction) => {
-    if (err instanceof HttpError) {
-      res.status(err.status).json({ error: err.message });
-      return;
-    }
     if (err instanceof multer.MulterError) {
       const tooBig = err.code === 'LIMIT_FILE_SIZE';
       res

@@ -1,6 +1,14 @@
 // Server API. The anonymous user is a UUID kept in localStorage and sent as
 // X-User-Id with every request.
-import type { TestMode, TestScore } from '@shared/index';
+import type {
+  AnswerEndedBy,
+  Bands,
+  PartId,
+  TestHistory,
+  TestMode,
+  TestScore,
+  UsedTopics,
+} from '@shared/index';
 import type { FollowupChoice } from '../engine/machine';
 
 const USER_KEY = 'speakmock:userId';
@@ -43,7 +51,9 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init: RequestInit = {}, timeoutMs = 60_000): Promise<T> {
+const offline = () => new ApiError("Can't reach the server. Check your connection.", 0);
+
+async function send(path: string, init: RequestInit = {}, timeoutMs = 60_000): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, {
@@ -52,13 +62,16 @@ async function call<T>(path: string, init: RequestInit = {}, timeoutMs = 60_000)
       headers: { 'X-User-Id': userId(), ...(init.headers ?? {}) },
     });
   } catch {
-    throw new ApiError("Can't reach the server. Check your connection.", 0);
+    throw offline();
   }
-  const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
-  if (!res.ok) {
-    throw new ApiError(body?.error ?? `Server error (${res.status}).`, res.status);
-  }
-  return body as T;
+  if (res.ok) return res;
+  const body = (await res.json().catch(() => null)) as { error?: string } | null;
+  throw new ApiError(body?.error ?? `Server error (${res.status}).`, res.status);
+}
+
+async function call<T>(path: string, init?: RequestInit, timeoutMs?: number): Promise<T> {
+  const res = await send(path, init, timeoutMs);
+  return (await res.json().catch(() => null)) as T;
 }
 
 const json = (body: unknown): RequestInit => ({
@@ -73,12 +86,22 @@ export interface CreateTestBody {
   practiceMode: boolean;
   part2CardId: string;
   voice: string;
+  /** Opened with ?devtest: the session is marked isDev. */
+  devTest?: boolean;
 }
 
 export type SttStatus = 'pending' | 'processing' | 'done' | 'failed' | 'empty';
 
 export interface ServerAnswer {
   answerId: string;
+  part: PartId;
+  questionId: string;
+  questionText: string;
+  parentQuestionId: string;
+  mimeType: string;
+  durationMs: number;
+  endedBy: AnswerEndedBy;
+  repeatsUsed: number;
   noResponse: boolean;
   stt: {
     status: SttStatus;
@@ -89,11 +112,21 @@ export interface ServerAnswer {
 }
 
 export interface ServerTest {
-  session: { id: string; status: string };
+  session: {
+    id: string;
+    mode: TestMode;
+    status: string;
+    startedAt: string;
+    durationMs: number | null;
+  };
   answers: ServerAnswer[];
   /** null until the test is finished. */
   score: TestScore | null;
+  /** The full test before this one (full tests only). */
+  previous: PreviousTest | null;
 }
+
+export type PreviousTest = Bands & { startedAt: string };
 
 export interface AnswerMeta {
   answerId: string;
@@ -126,10 +159,26 @@ export const api = {
   followup: (testId: string, answerId: string, timeoutMs: number) =>
     call<FollowupChoice>(`/tests/${testId}/followup`, json({ answerId }), timeoutMs),
 
-  finish: (testId: string) =>
-    call<{ status: string }>(`/tests/${testId}/finish`, { method: 'POST' }),
+  finish: (testId: string, durationMs?: number) =>
+    call<{ status: string }>(`/tests/${testId}/finish`, json({ durationMs })),
 
   getTest: (testId: string) => call<ServerTest>(`/tests/${testId}`),
+
+  /** The recording. Fetched here because <audio src> cannot send X-User-Id. */
+  audio: async (testId: string, answerId: string): Promise<Blob> => {
+    const res = await send(`/tests/${testId}/answers/${answerId}/audio`);
+    return res.blob().catch(() => {
+      throw offline();
+    });
+  },
+
+  history: () => call<TestHistory>('/history'),
+  /** Asked on "Start test": a slow reply must not hold the test up. */
+  usedTopics: () => call<UsedTopics>('/history/used-topics', {}, 3_000),
+
+  deleteTest: (testId: string) => call<{ ok: true }>(`/tests/${testId}`, { method: 'DELETE' }),
+  /** Everything stored for this user. */
+  deleteMe: () => call<{ deleted: number }>('/me', { method: 'DELETE' }),
 
   /** Try again after scoring failed. */
   retryScore: (testId: string) => call<{ ok: true }>(`/tests/${testId}/score`, { method: 'POST' }),

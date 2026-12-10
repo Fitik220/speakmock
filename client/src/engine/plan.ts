@@ -1,6 +1,6 @@
 // Which questions a session will use. Built once when the test starts (random),
 // then stored with the session so a resumed test asks the same questions.
-import type { BankQuestion, CueCard, Part1Topic, QuestionBank } from '@shared/index';
+import type { BankQuestion, CueCard, Part1Topic, QuestionBank, UsedTopics } from '@shared/index';
 import bankJson from '../data/questions.json';
 
 export const bank = bankJson as unknown as QuestionBank;
@@ -46,24 +46,51 @@ function pickQuestions<T>(questions: readonly T[], n: number, rnd: () => number)
 const pick = <T>(items: readonly T[], rnd: () => number): T =>
   items[Math.floor(rnd() * items.length)];
 
+/**
+ * A random item the user has not had yet. When there is none left, start over
+ * with the one used longest ago. `used`: ids, most recent first.
+ */
+function pickFresh<T extends { id: string }>(
+  items: readonly T[],
+  used: readonly string[],
+  rnd: () => number,
+): T {
+  const fresh = items.filter((x) => !used.includes(x.id));
+  if (fresh.length) return pick(fresh, rnd);
+  return items.reduce((a, b) => (used.indexOf(b.id) > used.indexOf(a.id) ? b : a));
+}
+
 export function findCard(id: string): CueCard | undefined {
   return bank.cueCards.find((c) => c.id === id);
 }
 
+interface PlanOptions {
+  rnd?: () => number;
+  b?: QuestionBank;
+  /** What the user has had in earlier tests. */
+  used?: UsedTopics;
+}
+
+/** A card the user chose is taken even if they have had it. */
 export function buildPlan(
   cardId: string = RANDOM_CARD,
-  rnd: () => number = Math.random,
-  b: QuestionBank = bank,
+  { rnd = Math.random, b = bank, used }: PlanOptions = {},
 ): TestPlan {
   const card =
-    (cardId !== RANDOM_CARD && b.cueCards.find((c) => c.id === cardId)) || pick(b.cueCards, rnd);
-  const opening = OPENING_TOPICS.flat();
+    (cardId !== RANDOM_CARD && b.cueCards.find((c) => c.id === cardId)) ||
+    pickFresh(b.cueCards, used?.part2Cards ?? [], rnd);
+
+  const usedTopics = used?.part1Topics ?? [];
+  const openingIds = OPENING_TOPICS.flat();
+  const opening = b.part1Topics.filter((t) => openingIds.includes(t.id));
+  const general = b.part1Topics.filter((t) => !openingIds.includes(t.id));
   // Topics missing from the bank are skipped.
-  const groups = OPENING_TOPICS.map((ids) => b.part1Topics.filter((t) => ids.includes(t.id)));
-  const topics = [
-    groups.filter((g) => g.length),
-    [b.part1Topics.filter((t) => !opening.includes(t.id))],
-  ].flatMap((g) => (g.length ? [pick(pick(g, rnd), rnd)] : []));
+  const groups = OPENING_TOPICS.map((ids) =>
+    opening.filter((t) => ids.includes(t.id) && !usedTopics.includes(t.id)),
+  ).filter((g) => g.length);
+  const topics = [groups.length ? pick(groups, rnd) : opening, general]
+    .filter((list) => list.length)
+    .map((list) => pickFresh(list, usedTopics, rnd));
   const [first, second] = card.part3;
   return {
     intro: b.part1Intro.filter((q) => q.id !== INTRO_SKIPPED),

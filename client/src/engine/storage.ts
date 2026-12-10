@@ -1,6 +1,6 @@
 // IndexedDB persistence (idb-keyval): the engine state of the session in
 // progress, the last finished session, and every answer's audio Blob.
-import { createStore, del, delMany, get, keys, set } from 'idb-keyval';
+import { clear, createStore, del, delMany, get, keys, set } from 'idb-keyval';
 import type { EngineState } from './machine';
 
 const store = createStore('speakmock', 'kv');
@@ -70,6 +70,20 @@ export function saveFinished(state: EngineState): Promise<void> {
 export async function loadLast(): Promise<SavedSession | null> {
   const s = await safe(get<SavedSession>(LAST, store), undefined);
   return s && s.state?.v === 1 ? s : null;
+}
+
+/** The last finished session was deleted: its state, recordings and upload records. */
+export function forgetLast(sessionId: string): Promise<void> {
+  return serial(async () => {
+    const s = await safe(get<SavedSession>(LAST, store), undefined);
+    if (s?.state.sessionId === sessionId) await safe(del(LAST, store), undefined);
+    await deleteBlobsOf(sessionId);
+  });
+}
+
+/** "Delete all my data". */
+export function clearStorage(): Promise<void> {
+  return serial(() => safe(clear(store), undefined));
 }
 
 export function saveBlob(answerId: string, blob: Blob): Promise<void> {

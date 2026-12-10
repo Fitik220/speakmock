@@ -7,7 +7,8 @@ export interface AudioStorage {
   /** Stores the file, returns its storage path (relative, used as the key). */
   save(sessionId: string, answerId: string, ext: string, data: Buffer): Promise<string>;
   get(path: string): Promise<Buffer>;
-  delete(path: string): Promise<void>;
+  /** Every recording of a test. */
+  deleteSession(sessionId: string): Promise<void>;
 }
 
 const SAFE = /^[A-Za-z0-9_-]{1,100}$/;
@@ -36,7 +37,8 @@ export class LocalDiskStorage implements AudioStorage {
     return readFile(this.resolve(path));
   }
 
-  async delete(path: string): Promise<void> {
-    await rm(this.resolve(path), { force: true });
+  async deleteSession(sessionId: string): Promise<void> {
+    if (!SAFE.test(sessionId)) throw new Error('bad session id');
+    await rm(this.resolve(sessionId), { recursive: true, force: true });
   }
 }
