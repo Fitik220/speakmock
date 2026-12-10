@@ -28,7 +28,7 @@ interface RawResponse {
 export interface OpenRouterSttOptions {
   apiKey: string;
   model: string;
-  /** Provider order; verbose_json with word timings is not offered by all of them. */
+  /** Allowed providers, in order. No others are used. */
   providers: string[];
   timeoutMs?: number;
   fetch?: typeof fetch;
@@ -41,6 +41,7 @@ export interface OpenRouterSttOptions {
  * leading space on words.
  */
 function guessProvider(r: RawResponse, order: string[]): string {
+  if (order.length === 1) return order[0]; // fallbacks are off: it can only be this one
   if (r.language && r.language.length > 3) return order.includes('groq') ? 'groq' : 'unknown';
   if (r.words?.[0]?.word?.startsWith(' ')) return 'deepinfra';
   return 'unknown';
@@ -60,7 +61,7 @@ export function createOpenRouterStt(opts: OpenRouterSttOptions): SttProvider {
       fd.append('timestamp_granularities[]', 'word');
       fd.append('timestamp_granularities[]', 'segment');
       fd.append('prompt', FILLER_PROMPT);
-      fd.append('provider', JSON.stringify({ order: opts.providers, allow_fallbacks: true }));
+      fd.append('provider', JSON.stringify({ order: opts.providers, allow_fallbacks: false }));
 
       let res: Response;
       try {

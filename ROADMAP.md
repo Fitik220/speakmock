@@ -14,14 +14,14 @@
 | Frontend | React 18 + TypeScript + Vite, React Router, Zustand (состояние), CSS Modules или обычный CSS с токенами |
 | Backend | Node.js + Express + TypeScript |
 | БД | MongoDB (Atlas free tier) + Mongoose |
-| Распознавание речи (STT) | OpenRouter → `openai/whisper-large-v3-turbo` (провайдеры по порядку: Groq, DeepInfra), `response_format=verbose_json`, `timestamp_granularities=["word","segment"]` |
+| Распознавание речи (STT) | OpenRouter → `openai/whisper-large-v3-turbo` (только Groq; DeepInfra — если Groq недоступен после всех попыток), `response_format=verbose_json`, `timestamp_granularities=["word","segment"]` |
 | LLM (оценка + Part 3) | OpenRouter → `deepseek/deepseek-v4.1-flash` (DeepSeek Flash) |
 | Озвучка экзаменатора | Заранее озвученные mp3 (OpenRouter → `microsoft/mai-voice-2.1`, Harry / Emily); фолбэк `speechSynthesis` |
-| Произношение | MVP: оценка по уверенности Whisper (avg logprob / no_speech_prob слов и сегментов). Позже — Azure Pronunciation Assessment |
+| Произношение | MVP: оценка по уверенности Whisper (avg logprob сегментов) и по местам, похожим на ошибки распознавания; пометка Estimated. Позже — Azure Pronunciation Assessment |
 
 **Правило:** все провайдеры (STT, LLM, TTS) — за интерфейсами в `server/src/providers/`. Смена модели = правка конфига, а не кода.
 
-STT, LLM и TTS — через OpenRouter, один ключ. Ключи только в `server/.env`: `OPENROUTER_API_KEY`, `MONGODB_URI`, `STT_MODEL=openai/whisper-large-v3-turbo`, `STT_PROVIDERS=groq,deepinfra`, `STT_PRICE_PER_SEC=0.000011`, `LLM_MODEL=deepseek/deepseek-v4.1-flash`, `MAX_TESTS_PER_DAY=5`.
+STT, LLM и TTS — через OpenRouter, один ключ. Ключи только в `server/.env`: `OPENROUTER_API_KEY`, `MONGODB_URI`, `STT_MODEL=openai/whisper-large-v3-turbo`, `STT_PROVIDERS=groq`, `STT_FALLBACK_PROVIDERS=deepinfra`, `STT_PRICE_PER_SEC=0.000011`, `LLM_MODEL=deepseek/deepseek-v4.1-flash`, `LLM_FALLBACK_MODEL=deepseek/deepseek-v4-flash`, `LLM_PROVIDERS=fireworks,deepinfra,together`, `MAX_TESTS_PER_DAY=5` (не действует при `npm run dev`), `DEV_UNLIMITED_USER_IDS`.
 
 ## Структура репозитория
 
@@ -34,8 +34,8 @@ STT, LLM и TTS — через OpenRouter, один ключ. Ключи тол�
   /src/data        банк вопросов (JSON)
 /server
   /src/routes      tests, answers, followup, score
-  /src/providers   stt/groq.ts, llm/deepseek.ts
-  /src/scoring     metrics.ts, pronunciation.ts, prompt.ts, rounding.ts
+  /src/providers   stt/openrouter.ts, llm/openrouter.ts
+  /src/scoring     metrics, pronunciation, prompt, score, runner, quotes, rounding, descriptors.md
   /src/models      Mongoose-схемы
 /shared          общие TypeScript-типы (Question, Answer, TestSession, ScoreResult)
 /design-reference
@@ -158,13 +158,16 @@ ROADMAP.md
 - **Готово, когда:** после теста в БД лежат транскрипты всех ответов.
 
 ### Этап 5 — Оценка
-- [ ] `scoring/metrics.ts`: WPM (без филлеров), паузы > 2 с, филлеры, самоисправления, средняя длина ответа по частям
-- [ ] `scoring/pronunciation.ts`: оценка 0–9 по уверенности распознавания (средний logprob, доля «неуверенных» слов) + пометка «approximate»
-- [ ] `scoring/prompt.ts`: системный промпт с официальными Speaking band descriptors (вставить текст), транскрипты, метрики → JSON-схема (FC, LR, GRA: целые баллы + доказательства-цитаты; по каждому ответу: ошибки с типом и исправлением, feedback, better version)
-- [ ] Провайдер `llm/openrouter.ts` (DeepSeek Flash): temperature 0, `response_format: json_object`, валидация zod, 1 повтор при невалидном JSON; дескрипторы в начале промпта (кеш DeepSeek)
-- [ ] `rounding.ts`: итог вниз до 0.5; юнит-тесты
-- [ ] `POST /api/tests/:id/score` → результат в БД; экран Results на реальных данных, подсветка ошибок в транскрипте
-- [ ] Лог стоимости теста
+- [x] Доработки Этапа 4: `speechMs` из VAD (меньше 400 мс — `empty` без вызова STT), `stt.fillersReliable` (только Groq), лимит тестов не действует при `npm run dev`
+- [x] `scoring/descriptors.md`: официальные дескрипторы с ielts.org, только для промпта
+- [x] `scoring/metrics.ts`: время речи, WPM (без филлеров), паузы > 2 с и > 1 с внутри фразы, филлеры на 100 слов, повторы и самоисправления, средняя длина ответа по частям
+- [x] `scoring/pronunciation.ts`: уверенность распознавания + места, где LLM видит ошибку распознавания; целый балл в пределах ±1 от среднего FC/LR/GRA, `estimated: true`
+- [x] `scoring/prompt.ts`, `score.ts`: вызов A (критерии, 2 прогона, при разнице > 1 — третий и медиана), вызов B (разбор по частям); zod, проверка цитат, 1 повтор, запасная модель; `PROMPT_VERSION`
+- [x] Провайдер `llm/openrouter.ts`: temperature 0, `json_object`, таймаут 60 с; дескрипторы в начале промпта (кеш)
+- [x] `rounding.ts`: итог вниз до 0.5; юнит-тесты
+- [x] Оценка запускается сама после finish, когда все ответы распознаны (`ScoreResult`); `POST /:id/score` — повтор после сбоя; `POST /:id/rescore` — только в dev
+- [x] Results на реальных данных: шаги обработки, баллы, метрики, подсветка ошибок, «Not enough speech to score»
+- [x] Лог стоимости LLM в UsageLog
 - **Готово, когда:** после Part 3 через ≤ 30 с появляется полный разбор.
 
 ### Этап 6 — Живой Part 3

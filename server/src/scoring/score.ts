@@ -1,0 +1,337 @@
+// Turns the transcripts of one finished test into bands and feedback.
+// No database here: usage is reported through a callback.
+import { z } from 'zod';
+import type { LlmProvider, LlmUsage } from '../providers/llm/types.js';
+import {
+  computeMetrics,
+  isFiller,
+  type AnswerInput,
+  type PartId,
+  type TestMetrics,
+} from './metrics.js';
+import {
+  estimatePronunciation,
+  type PronunciationResult,
+  type SegmentInput,
+} from './pronunciation.js';
+import {
+  CRITERIA_SYSTEM,
+  PROMPT_VERSION,
+  REVIEW_SYSTEM,
+  criteriaUser,
+  reviewUser,
+  type PromptAnswer,
+} from './prompt.js';
+import { findQuote } from './quotes.js';
+import { median, overallBand } from './rounding.js';
+
+export const MIN_SPEECH_SEC = 90;
+export const MIN_ANSWERED_SHARE = 0.4;
+
+export interface ScoreAnswer extends AnswerInput {
+  questionText: string;
+  segments: SegmentInput[];
+}
+
+const criterionSchema = z.object({
+  band: z.number().int().min(0).max(9),
+  rationale: z.string().trim().min(1),
+  evidence: z.array(z.string()),
+});
+const criteriaSchema = z.object({
+  FC: criterionSchema,
+  LR: criterionSchema,
+  GRA: criterionSchema,
+});
+type Criteria = z.infer<typeof criteriaSchema>;
+export type CriterionKey = keyof Criteria;
+const CRITERIA: CriterionKey[] = ['FC', 'LR', 'GRA'];
+
+const MISTAKE_TYPES = ['grammar', 'vocabulary', 'filler', 'pronunciation'] as const;
+const reviewSchema = z.object({
+  answers: z.array(
+    z.object({
+      ref: z.string(),
+      mistakes: z.array(
+        z.object({
+          quote: z.string(),
+          type: z.enum(MISTAKE_TYPES),
+          fix: z.string().nullish(),
+          note: z.string().nullish(),
+        }),
+      ),
+      feedback: z.string().trim().min(1),
+      better: z.string().trim().min(1),
+    }),
+  ),
+});
+type RawMistake = z.infer<typeof reviewSchema>['answers'][number]['mistakes'][number];
+
+export interface CriterionResult {
+  band: number;
+  rationale: string;
+  evidence: string[];
+}
+export interface Mistake {
+  /** Exact substring of the transcript. */
+  quote: string;
+  type: (typeof MISTAKE_TYPES)[number];
+  fix: string;
+  note: string;
+}
+export interface AnswerReview {
+  answerId: string;
+  mistakes: Mistake[];
+  feedback: string;
+  better: string;
+}
+
+export interface ScoredResult {
+  status: 'done';
+  overall: number;
+  criteria: Record<CriterionKey, CriterionResult> & { PR: PronunciationResult };
+  metrics: TestMetrics;
+  reviews: AnswerReview[];
+  /** Parts whose review failed: bands stand, feedback is missing. */
+  failedReviews: PartId[];
+  /** Bands of every run of call A (2 or 3) — how stable the model was. */
+  runs: Record<CriterionKey, number>[];
+  model: string;
+  promptVersion: string;
+}
+export interface InsufficientResult {
+  status: 'insufficient';
+  reason: 'speech' | 'answers' | 'technical';
+  metrics: TestMetrics;
+  promptVersion: string;
+}
+
+export interface ScoreDeps {
+  llm: LlmProvider;
+  model: string;
+  fallbackModel: string;
+  onUsage: (u: LlmUsage) => void;
+  log?: (msg: string) => void;
+}
+
+/** Why there is not enough speech to judge, or null. */
+export function insufficiency(m: TestMetrics): InsufficientResult['reason'] | null {
+  const s = m.summary;
+  const enoughAnswers = s.answers > 0 && s.withText / s.answers >= MIN_ANSWERED_SHARE;
+  if (enoughAnswers && m.total.speechSec >= MIN_SPEECH_SEC) return null;
+  // Our failure, not the candidate's: some transcripts were lost.
+  if (s.failed > 0) return 'technical';
+  return enoughAnswers ? 'speech' : 'answers';
+}
+
+class InvalidReply extends Error {}
+
+const parseJson = (text: string): unknown =>
+  JSON.parse(text.replace(/^\s*```(?:json)?\s*|\s*```\s*$/g, ''));
+
+/**
+ * One validated call. Invalid JSON → one repeat with the reason, without
+ * reasoning (the usual cause is thinking until the token limit); a provider
+ * failure, or a second invalid reply → the fallback model, once.
+ */
+async function ask<T>(
+  deps: ScoreDeps,
+  name: string,
+  req: { system: string; user: string; maxTokens: number; reasoning: boolean },
+  parse: (json: unknown) => T,
+): Promise<{ value: T; model: string }> {
+  const once = async (
+    model: string,
+    user: string,
+    reasoning = req.reasoning,
+  ): Promise<{ value: T; model: string }> => {
+    const r = await deps.llm.complete({ ...req, user, model, reasoning });
+    deps.onUsage(r.usage); // paid for even if the reply is useless
+    try {
+      return { value: parse(parseJson(r.text)), model };
+    } catch (e) {
+      throw new InvalidReply((e as Error).message.slice(0, 400));
+    }
+  };
+  const note = (e: unknown) => deps.log?.(`${name}: ${(e as Error).message.slice(0, 200)}`);
+  try {
+    return await once(deps.model, req.user);
+  } catch (e) {
+    note(e);
+    if (e instanceof InvalidReply) {
+      try {
+        return await once(
+          deps.model,
+          `${req.user}\n\n# Note\nYour previous reply was rejected: ${e.message}\nReturn only the JSON object in the required format.`,
+          false,
+        );
+      } catch (e2) {
+        note(e2);
+      }
+    }
+    return once(deps.fallbackModel, req.user);
+  }
+}
+
+async function rateCriteria(deps: ScoreDeps, answers: PromptAnswer[], metrics: TestMetrics) {
+  const req = {
+    system: CRITERIA_SYSTEM,
+    user: criteriaUser(answers, metrics),
+    maxTokens: 5_000, // about 1–2 thousand are used; a runaway train of thought stops here
+    reasoning: true,
+  };
+  const run = (n: number) => ask(deps, `criteria #${n}`, req, (j) => criteriaSchema.parse(j));
+
+  const settled = await Promise.allSettled([run(1), run(2)]);
+  const ok = settled.flatMap((s) => (s.status === 'fulfilled' ? [s.value] : []));
+  if (!ok.length) throw (settled[0] as PromiseRejectedResult).reason;
+  const disagree = (k: CriterionKey) =>
+    ok.length === 2 && Math.abs(ok[0].value[k].band - ok[1].value[k].band) > 1;
+  if (CRITERIA.some(disagree)) {
+    const third = await run(3).catch(() => null);
+    if (third) ok.push(third);
+  }
+
+  const runs = ok.map((r) => r.value);
+  const texts = answers.filter((a) => !a.missing).map((a) => a.text);
+  const exact = (quote: string): string[] => {
+    for (const t of texts) {
+      const q = findQuote(t, quote);
+      if (q) return [q];
+    }
+    return [];
+  };
+  const result = (k: CriterionKey): CriterionResult => {
+    const bands = runs.map((r) => r[k].band);
+    // Two close runs: the lower one (a band must be fully met). Three: the median.
+    const band = bands.length > 2 ? median(bands) : Math.min(...bands);
+    const from = runs[bands.indexOf(band)][k];
+    return {
+      band,
+      rationale: from.rationale,
+      evidence: [...new Set(from.evidence.flatMap(exact))].slice(0, 3),
+    };
+  };
+  return {
+    criteria: { FC: result('FC'), LR: result('LR'), GRA: result('GRA') },
+    runs: runs.map((r) => ({ FC: r.FC.band, LR: r.LR.band, GRA: r.GRA.band })),
+    model: ok[0].model,
+  };
+}
+
+const lettersOnly = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+/** Complaints about the recogniser's text, not about speech. */
+const WRITTEN = /spelling|punctuation|comma|semicolon|capital|apostrophe|hyphen/i;
+
+/**
+ * Keep only mistakes whose quote is in the answer, once per occurrence, and
+ * which can be heard: a "fix" that changes only punctuation is not one.
+ * Every um / uh is then added here: the model tends to list only some of them.
+ */
+export function cleanMistakes(text: string, mistakes: RawMistake[]): Mistake[] {
+  const seen = new Map<string, number>();
+  const kept = mistakes.flatMap((m): Mistake[] => {
+    if (isFiller(m.quote)) return [];
+    const key = m.quote.trim().toLowerCase();
+    const nth = seen.get(key) ?? 0;
+    const quote = findQuote(text, m.quote, nth);
+    const fix = (m.fix ?? '').trim();
+    if (!quote) return [];
+    if (m.type !== 'filler') {
+      if (lettersOnly(fix) === lettersOnly(quote) || WRITTEN.test(m.note ?? '')) return [];
+    }
+    seen.set(key, nth + 1);
+    return [{ quote, type: m.type, fix, note: (m.note ?? '').trim() }];
+  });
+  const fillers = (text.match(/\p{L}+/gu) ?? [])
+    .filter(isFiller)
+    .map((quote): Mistake => ({ quote, type: 'filler', fix: '', note: '' }));
+  return [...kept, ...fillers];
+}
+
+async function reviewPart(
+  deps: ScoreDeps,
+  part: PartId,
+  answers: (PromptAnswer & { answerId: string })[],
+): Promise<AnswerReview[]> {
+  const { value } = await ask(
+    deps,
+    `review ${part}`,
+    { system: REVIEW_SYSTEM, user: reviewUser(answers), maxTokens: 12_000, reasoning: false },
+    (j) => {
+      const r = reviewSchema.parse(j);
+      const missing = answers.filter((a) => !r.answers.some((x) => x.ref === a.ref));
+      if (missing.length)
+        throw new Error(`missing answers: ${missing.map((a) => a.ref).join(', ')}`);
+      return r;
+    },
+  );
+  return answers.map((a) => {
+    const r = value.answers.find((x) => x.ref === a.ref)!;
+    return {
+      answerId: a.answerId,
+      mistakes: cleanMistakes(a.text, r.mistakes),
+      feedback: r.feedback,
+      better: r.better,
+    };
+  });
+}
+
+function missingReason(a: ScoreAnswer): PromptAnswer['missing'] {
+  if (a.noResponse) return 'no answer';
+  if (a.status === 'empty') return 'nothing audible';
+  return a.status === 'failed' ? 'technical failure' : undefined;
+}
+
+/** Throws only if the criteria could not be rated at all. */
+export async function scoreTest(
+  input: ScoreAnswer[],
+  deps: ScoreDeps,
+): Promise<ScoredResult | InsufficientResult> {
+  const metrics = computeMetrics(input);
+  const reason = insufficiency(metrics);
+  if (reason) return { status: 'insufficient', reason, metrics, promptVersion: PROMPT_VERSION };
+
+  const answers = input.map((a, i) => ({
+    ref: `A${i + 1}`,
+    answerId: a.answerId,
+    part: a.part,
+    question: a.questionText,
+    longTurn: a.questionId.startsWith('card:'),
+    text: a.text,
+    missing: missingReason(a),
+  }));
+  const ofPart = (p: PartId) => answers.filter((a) => a.part === p && !a.missing);
+  const parts = (['p1', 'p2', 'p3'] as const).filter((p) => ofPart(p).length);
+
+  const [rated, reviewed] = await Promise.all([
+    rateCriteria(deps, answers, metrics),
+    Promise.allSettled(parts.map((p) => reviewPart(deps, p, ofPart(p)))),
+  ]);
+  const { criteria, runs, model } = rated;
+  const reviews = reviewed.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+
+  const reviewedIds = new Set(reviews.map((r) => r.answerId));
+  const otherBands = CRITERIA.map((k) => criteria[k].band);
+  const PR = estimatePronunciation({
+    segments: input.filter((a) => a.status === 'done').flatMap((a) => a.segments),
+    words: metrics.answers
+      .filter((m) => reviewedIds.has(m.answerId))
+      .reduce((n, m) => n + m.words, 0),
+    unclearPlaces: reviews.flatMap((r) => r.mistakes).filter((m) => m.type === 'pronunciation')
+      .length,
+    otherBands,
+  });
+
+  return {
+    status: 'done',
+    overall: overallBand([...otherBands, PR.band]),
+    criteria: { ...criteria, PR },
+    metrics,
+    reviews,
+    failedReviews: parts.filter((_, i) => reviewed[i].status === 'rejected'),
+    runs,
+    model,
+    promptVersion: PROMPT_VERSION,
+  };
+}

@@ -9,9 +9,12 @@ import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { LocalDiskStorage } from '../src/storage/audio.js';
+import { createScorer, type Scorer } from '../src/scoring/runner.js';
+import { ScoreResult } from '../src/models/ScoreResult.js';
 import { createSttQueue, type SttQueue } from '../src/stt/queue.js';
 import { emptyReason } from '../src/stt/hallucinations.js';
 import { SttError, type SttProvider, type SttResult } from '../src/providers/stt/types.js';
+import type { LlmRequest, LlmResult } from '../src/providers/llm/types.js';
 import { Answer } from '../src/models/Answer.js';
 import { TestSession } from '../src/models/TestSession.js';
 import { UsageLog } from '../src/models/UsageLog.js';
@@ -43,22 +46,58 @@ const result = (over: Partial<SttResult> = {}): SttResult => ({
   ...over,
 });
 
+/** Answers both scoring calls for whatever answers are in the prompt. */
+async function fakeLlm(req: LlmRequest): Promise<LlmResult> {
+  const c = (band: number) => ({ band, rationale: 'You speak.', evidence: ['near the sea'] });
+  const refs = [...req.user.matchAll(/^\[(A\d+)\]/gm)].map((m) => m[1]);
+  const body = req.system.includes('certified')
+    ? { FC: c(6), LR: c(6), GRA: c(5) }
+    : {
+        answers: refs.map((ref) => ({
+          ref,
+          mistakes: [{ quote: 'a small town', type: 'vocabulary', fix: 'a tiny town', note: '' }],
+          feedback: 'Good.',
+          better: 'Better.',
+        })),
+      };
+  return {
+    text: JSON.stringify(body),
+    usage: {
+      model: req.model,
+      provider: 'Fake',
+      tokensIn: 100,
+      tokensOut: 10,
+      tokensCached: 0,
+      costUsd: 0.001,
+    },
+  };
+}
+
 let mongo: MongoMemoryServer;
 let dir: string;
 let provider: { transcribe: ReturnType<typeof vi.fn> };
+let fallback: { transcribe: ReturnType<typeof vi.fn> };
+let llm: { complete: ReturnType<typeof vi.fn> };
+let scorer: Scorer;
 let stt: SttQueue;
 let app: ReturnType<typeof createApp>;
 
-function build(maxTestsPerDay = 5) {
+function build(
+  maxTestsPerDay = 5,
+  over: { unlimitedUserIds?: string[]; allowRescore?: boolean } = {},
+) {
   const storage = new LocalDiskStorage(dir);
+  scorer = createScorer({ llm, model: 'main', fallbackModel: 'backup', log: () => {} });
   stt = createSttQueue({
     provider: provider as unknown as SttProvider,
+    fallback: fallback as unknown as SttProvider,
+    onSettled: (id) => void scorer.score(id),
     storage,
     pricePerSec: 0.000011,
     backoffMs: () => 1,
     log: () => {},
   });
-  app = createApp({ storage, stt, maxTestsPerDay, clientOrigin: ORIGIN });
+  app = createApp({ storage, stt, scorer, maxTestsPerDay, clientOrigin: ORIGIN, ...over });
 }
 
 beforeAll(async () => {
@@ -74,7 +113,15 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-  await Promise.all([TestSession.deleteMany({}), Answer.deleteMany({}), UsageLog.deleteMany({})]);
+  await scorer?.onIdle();
+  await Promise.all([
+    TestSession.deleteMany({}),
+    Answer.deleteMany({}),
+    UsageLog.deleteMany({}),
+    ScoreResult.deleteMany({}),
+  ]);
+  fallback = { transcribe: vi.fn().mockRejectedValue(new SttError('down', 503)) };
+  llm = { complete: vi.fn(fakeLlm) };
   provider = { transcribe: vi.fn().mockResolvedValue(result()) };
   build();
 });
@@ -376,5 +423,151 @@ describe('hallucination filter', () => {
     ['I live by the sea. Thank you.', [seg(0, 'I live by the sea.'), seg(0, 'Thank you.')]],
   ])('"%s" stays', (text, segments) => {
     expect(emptyReason({ text, segments })).toBeNull();
+  });
+});
+
+describe('silence, fallback provider, unlimited users', () => {
+  const setup = async () => {
+    const u = user();
+    return { u, id: (await createTest(u)).body.id as string };
+  };
+
+  it('does not transcribe an answer with under 400 ms of speech', async () => {
+    const { u, id } = await setup();
+    await uploadAnswer(u, id, { answerId: 'quiet-a1', speechMs: 399 });
+    await uploadAnswer(u, id, { answerId: 'spoken-a2', speechMs: 400 });
+    await uploadAnswer(u, id, { answerId: 'unknown-a3' });
+    await stt.onIdle();
+    expect(provider.transcribe).toHaveBeenCalledTimes(2);
+    const quiet = await Answer.findOne({ answerId: 'quiet-a1' });
+    expect(quiet?.stt).toMatchObject({ status: 'empty', text: '', attempts: 0 });
+    const spoken = await Answer.findOne({ answerId: 'spoken-a2' });
+    expect(spoken?.stt).toMatchObject({ status: 'done', fillersReliable: true });
+  });
+
+  it('uses the fallback once, after every attempt; its fillers are not reliable', async () => {
+    provider.transcribe.mockRejectedValue(new SttError('down', 503));
+    fallback.transcribe.mockResolvedValue(result({ provider: 'deepinfra' }));
+    const { u, id } = await setup();
+    await uploadAnswer(u, id, { answerId: 'fallback-a1' });
+    await stt.onIdle();
+    expect(provider.transcribe).toHaveBeenCalledTimes(3);
+    expect(fallback.transcribe).toHaveBeenCalledTimes(1);
+    const a = await Answer.findOne({ answerId: 'fallback-a1' });
+    expect(a?.stt).toMatchObject({ status: 'done', provider: 'deepinfra', fillersReliable: false });
+  });
+
+  it('does not limit listed users', async () => {
+    const u = user();
+    build(1, { unlimitedUserIds: [u] });
+    expect((await createTest(u)).status).toBe(201);
+    expect((await createTest(u)).status).toBe(201);
+    expect((await createTest(user())).status).toBe(429);
+  });
+});
+
+describe('scoring', () => {
+  const text = 'Um, I live in a small town, uh, near the sea.';
+  /** 100 s of speech without long gaps. */
+  const long = () =>
+    result({
+      text,
+      words: Array.from({ length: 100 }, (_, i) => ({ word: 'word', start: i, end: i + 0.9 })),
+    });
+  const score = (u: string, id: string) =>
+    request(app)
+      .get(`/api/tests/${id}`)
+      .set('X-User-Id', u)
+      .then((r) => r.body.score);
+  const post = (u: string, path: string) =>
+    request(app).post(`/api/tests/${path}`).set('X-User-Id', u);
+  const idle = async () => {
+    await stt.onIdle();
+    await new Promise((r) => setTimeout(r, 50));
+    await scorer.onIdle();
+  };
+  async function finished(answers = 1) {
+    provider.transcribe.mockResolvedValue(long());
+    const u = user();
+    const id = (await createTest(u)).body.id as string;
+    for (let i = 1; i <= answers; i++) await uploadAnswer(u, id, { answerId: `${id}-a${i}` });
+    await idle();
+    expect(await score(u, id)).toBeNull();
+    expect(llm.complete).not.toHaveBeenCalled(); // not before "finish"
+    await post(u, `${id}/finish`);
+    await idle();
+    return { u, id };
+  }
+
+  it('scores a finished test by itself and logs the LLM cost', async () => {
+    const { u, id } = await finished();
+    const s = await score(u, id);
+    expect(s).toMatchObject({
+      status: 'done',
+      criteria: { FC: { band: 6, evidence: ['near the sea'] }, PR: { estimated: true } },
+      reviews: [
+        {
+          answerId: `${id}-a1`,
+          mistakes: [{ quote: 'a small town' }, { quote: 'Um' }, { quote: 'uh' }],
+        },
+      ],
+    });
+    expect(await UsageLog.countDocuments({ sessionId: id, kind: 'llm' })).toBe(3); // A, A, B
+    expect((await ScoreResult.findOne({ sessionId: id }))?.costUsd).toBeCloseTo(0.003);
+    await post(u, `${id}/finish`);
+    await idle();
+    expect(llm.complete).toHaveBeenCalledTimes(3); // not again
+  });
+
+  it('waits for transcription and scores when the last one settles', async () => {
+    let release!: (r: SttResult) => void;
+    provider.transcribe.mockReturnValue(new Promise<SttResult>((r) => (release = r)));
+    const u = user();
+    const id = (await createTest(u)).body.id as string;
+    await uploadAnswer(u, id, { answerId: 'slow-a1' });
+    await post(u, `${id}/finish`);
+    expect(await score(u, id)).toEqual({ status: 'pending' });
+    expect(llm.complete).not.toHaveBeenCalled();
+    release(long());
+    await idle();
+    expect((await score(u, id)).status).toBe('done');
+  });
+
+  it('scores again when an answer arrives late', async () => {
+    const { u, id } = await finished();
+    await uploadAnswer(u, id, { answerId: `${id}-a2` });
+    await idle();
+    expect((await score(u, id)).reviews).toHaveLength(2);
+  });
+
+  it('reports insufficient speech without calling the LLM', async () => {
+    const u = user();
+    const id = (await createTest(u)).body.id as string;
+    await uploadAnswer(u, id, { answerId: 'short-a1' });
+    await post(u, `${id}/finish`);
+    await idle();
+    expect(await score(u, id)).toMatchObject({ status: 'insufficient', reason: 'speech' });
+    expect(llm.complete).not.toHaveBeenCalled();
+  });
+
+  it('fails cleanly and can be tried again', async () => {
+    llm.complete.mockRejectedValue(new Error('down'));
+    const { u, id } = await finished();
+    expect((await score(u, id)).status).toBe('failed');
+    llm.complete.mockImplementation(fakeLlm);
+    await post(u, `${id}/score`);
+    await idle();
+    expect((await score(u, id)).status).toBe('done');
+  });
+
+  it('offers /rescore only in development', async () => {
+    const a = await finished();
+    expect((await post(a.u, `${a.id}/rescore`)).status).toBe(404);
+    build(5, { allowRescore: true });
+    const before = llm.complete.mock.calls.length;
+    const r = await post(a.u, `${a.id}/rescore`);
+    expect(r.body.score.status).toBe('done');
+    expect(llm.complete.mock.calls.length).toBe(before + 3);
+    expect((await post(user(), `${a.id}/rescore`)).status).toBe(404);
   });
 });

@@ -5,20 +5,31 @@ const num = (v: string | undefined, fallback: number) => {
   return v !== undefined && v.trim() !== '' && Number.isFinite(n) ? n : fallback;
 };
 const str = (v: string | undefined, fallback: string) => (v?.trim() ? v.trim() : fallback);
+const list = (v: string | undefined, fallback: string) =>
+  str(v, fallback)
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
 
 export const config = {
   port: num(process.env.SERVER_PORT || process.env.PORT, 3001),
   isProduction: process.env.NODE_ENV === 'production',
+  /** Set by `npm run dev` (.env.development). Unset NODE_ENV is NOT development. */
+  isDevelopment: process.env.NODE_ENV === 'development',
   clientOrigin: str(process.env.CLIENT_ORIGIN, 'http://localhost:5173'),
   mongoUri: process.env.MONGODB_URI?.trim() ?? '',
   openrouterKey: process.env.OPENROUTER_API_KEY?.trim() ?? '',
   sttModel: str(process.env.STT_MODEL, 'openai/whisper-large-v3-turbo'),
-  sttProviders: str(process.env.STT_PROVIDERS, 'groq,deepinfra')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean),
+  sttProviders: list(process.env.STT_PROVIDERS, 'groq'),
+  /** Tried once, only after every attempt on sttProviders failed. */
+  sttFallbackProviders: list(process.env.STT_FALLBACK_PROVIDERS, 'deepinfra'),
   sttPricePerSec: num(process.env.STT_PRICE_PER_SEC, 0.000011),
   llmModel: str(process.env.LLM_MODEL, 'deepseek/deepseek-v4.1-flash'),
+  llmFallbackModel: str(process.env.LLM_FALLBACK_MODEL, 'deepseek/deepseek-v4-flash'),
+  /** Preferred order: a steady provider keeps the prompt cache and the bands stable. */
+  llmProviders: list(process.env.LLM_PROVIDERS, 'fireworks,deepinfra,together'),
   maxTestsPerDay: num(process.env.MAX_TESTS_PER_DAY, 5),
+  /** User ids the daily limit does not apply to. */
+  unlimitedUserIds: list(process.env.DEV_UNLIMITED_USER_IDS, '').map((s) => s.toLowerCase()),
   uploadsDir: str(process.env.UPLOADS_DIR, fileURLToPath(new URL('../uploads', import.meta.url))),
 };

@@ -7,6 +7,8 @@ const usageLogSchema = new Schema(
     audioSeconds: { type: Number, default: 0 },
     tokensIn: { type: Number, default: 0 },
     tokensOut: { type: Number, default: 0 },
+    /** Part of tokensIn served from the provider's prompt cache. */
+    tokensCached: { type: Number, default: 0 },
     costUsd: { type: Number, default: 0 },
     /** true = computed from a list price, not reported by the provider. */
     costIsEstimate: { type: Boolean, default: false },

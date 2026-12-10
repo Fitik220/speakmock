@@ -4,28 +4,40 @@ import { createApp } from './app.js';
 import { LocalDiskStorage } from './storage/audio.js';
 import { createOpenRouterStt } from './providers/stt/openrouter.js';
 import { createSttQueue } from './stt/queue.js';
+import { createOpenRouterLlm } from './providers/llm/openrouter.js';
+import { createScorer } from './scoring/runner.js';
 
 const storage = new LocalDiskStorage(config.uploadsDir);
+const scorer = createScorer({
+  llm: createOpenRouterLlm({ apiKey: config.openrouterKey, providers: config.llmProviders }),
+  model: config.llmModel,
+  fallbackModel: config.llmFallbackModel,
+});
+const sttVia = (providers: string[]) =>
+  createOpenRouterStt({ apiKey: config.openrouterKey, model: config.sttModel, providers });
 const stt = createSttQueue({
-  provider: createOpenRouterStt({
-    apiKey: config.openrouterKey,
-    model: config.sttModel,
-    providers: config.sttProviders,
-  }),
+  provider: sttVia(config.sttProviders),
+  fallback: sttVia(config.sttFallbackProviders),
+  onSettled: (sessionId) => void scorer.score(sessionId),
   storage,
   pricePerSec: config.sttPricePerSec,
 });
 
-if (!config.openrouterKey) console.warn('[server] OPENROUTER_API_KEY is not set — STT will fail');
+if (!config.openrouterKey)
+  console.warn('[server] OPENROUTER_API_KEY is not set — STT and scoring will fail');
 
 const disconnect = await connectDb();
 const resumed = await stt.resume();
 if (resumed) console.log(`[stt] resumed ${resumed} unfinished transcriptions`);
+await scorer.resume();
 
 const app = createApp({
   storage,
   stt,
-  maxTestsPerDay: config.maxTestsPerDay,
+  scorer,
+  maxTestsPerDay: config.isDevelopment ? Infinity : config.maxTestsPerDay,
+  unlimitedUserIds: config.unlimitedUserIds,
+  allowRescore: config.isDevelopment,
   clientOrigin: config.clientOrigin,
 });
 const server = app.listen(config.port, () => {

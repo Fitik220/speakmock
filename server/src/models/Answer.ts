@@ -20,6 +20,8 @@ const answerSchema = new Schema(
     audioPath: { type: String, default: '' },
     mimeType: { type: String, default: '' },
     durationMs: { type: Number, default: 0 },
+    /** Time above the client's speech threshold; null = not measured. */
+    speechMs: { type: Number, default: null },
     endedBy: { type: String, enum: ['user', 'silence', 'timeLimit'], default: 'user' },
     repeatsUsed: { type: Number, default: 0 },
     noResponse: { type: Boolean, default: false },
@@ -27,6 +29,8 @@ const answerSchema = new Schema(
       status: { type: String, enum: STT_STATUSES, default: 'pending', index: true },
       text: { type: String, default: '' },
       provider: { type: String, default: '' },
+      /** um/uh survive in the transcript — only Groq honours the filler prompt. */
+      fillersReliable: { type: Boolean, default: false },
       words: { type: [wordSchema], default: [] },
       segments: { type: [segmentSchema], default: [] },
       error: { type: String, default: '' },

@@ -28,6 +28,10 @@ export interface VadOptions {
 
 export interface VadHandle {
   stop: () => void;
+  /** While paused, sound does not count towards speechMs. */
+  setPaused: (paused: boolean) => void;
+  /** Total time the level was above the speech threshold. */
+  readonly speechMs: number;
   /** Current threshold (for debugging / tests). */
   readonly threshold: number;
 }
@@ -62,11 +66,16 @@ export function createVad(
   let belowSince = 0;
   let noInputFired = false;
   let silenceFired = false;
+  let speechMs = 0;
+  let paused = false;
+  let last = start;
 
   const id = window.setInterval(() => {
     const now = performance.now();
     const t = now - start;
     const rms = readRms(analyser);
+    const dt = now - last;
+    last = now;
 
     if (!calibrated) {
       calib.push(rms);
@@ -78,6 +87,7 @@ export function createVad(
 
     // Speech detection works during calibration too (with the minimum threshold).
     if (rms >= threshold) {
+      if (!paused) speechMs += dt;
       belowSince = 0;
       if (!aboveSince) aboveSince = now;
       if (!speaking && now - aboveSince >= VAD_SPEECH_MIN_MS) {
@@ -104,6 +114,12 @@ export function createVad(
 
   return {
     stop: () => window.clearInterval(id),
+    setPaused: (p) => {
+      paused = p;
+    },
+    get speechMs() {
+      return Math.round(speechMs);
+    },
     get threshold() {
       return threshold;
     },

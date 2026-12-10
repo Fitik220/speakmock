@@ -65,12 +65,15 @@
 .grammar {
   background: var(--c-hl-grammar);
 }
-.lexis {
+.vocabulary {
   background: var(--c-hl-lexis);
 }
 .filler {
   background: var(--c-hl-filler);
   color: var(--c-text-2);
+}
+.pronunciation {
+  background: var(--c-hl-unclear);
 }
 .boxes {
   display: flex;
@@ -147,4 +150,22 @@
 }
 .retry:hover {
   background: var(--c-rec-light);
+}
+.fixes {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--c-text-3);
+}
+.fixes strong {
+  font-weight: 600;
+  color: var(--c-text);
+}
+.fixNote {
+  color: var(--c-text-2);
 }

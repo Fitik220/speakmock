@@ -1,6 +1,6 @@
 // Server API. The anonymous user is a UUID kept in localStorage and sent as
 // X-User-Id with every request.
-import type { TestMode } from '@shared/index';
+import type { TestMode, TestScore } from '@shared/index';
 
 const USER_KEY = 'speakmock:userId';
 
@@ -90,6 +90,8 @@ export interface ServerAnswer {
 export interface ServerTest {
   session: { id: string; status: string };
   answers: ServerAnswer[];
+  /** null until the test is finished. */
+  score: TestScore | null;
 }
 
 export interface AnswerMeta {
@@ -98,6 +100,7 @@ export interface AnswerMeta {
   questionId: string;
   questionText: string;
   durationMs: number;
+  speechMs?: number;
   endedBy: string;
   repeatsUsed: number;
   noResponse: boolean;
@@ -121,6 +124,9 @@ export const api = {
     call<{ status: string }>(`/tests/${testId}/finish`, { method: 'POST' }),
 
   getTest: (testId: string) => call<ServerTest>(`/tests/${testId}`),
+
+  /** Try again after scoring failed. */
+  retryScore: (testId: string) => call<{ ok: true }>(`/tests/${testId}/score`, { method: 'POST' }),
 
   retryStt: (testId: string, answerId: string) =>
     call<{ ok: true }>(`/tests/${testId}/answers/${answerId}/retry`, { method: 'POST' }),

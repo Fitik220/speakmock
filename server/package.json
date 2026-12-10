@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
-    "build": "tsc -p .",
+    "dev": "tsx watch --env-file-if-exists=.env --env-file=.env.development src/index.ts",
+    "build": "tsc -p . && node -e \"require('fs').copyFileSync('src/scoring/descriptors.md','dist/scoring/descriptors.md')\"",
     "start": "node --env-file-if-exists=.env dist/index.js",
     "tts:samples": "tsx --env-file-if-exists=.env scripts/tts-samples.ts",
     "tts:build": "tsx --env-file-if-exists=.env scripts/tts-build.ts",
@@ -17,7 +17,8 @@
     "helmet": "^9.0.0",
     "mongoose": "^9.13.3",
     "multer": "^2.5.0",
-    "p-queue": "^10.0.0"
+    "p-queue": "^10.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@breezystack/lamejs": "^1.2.7",

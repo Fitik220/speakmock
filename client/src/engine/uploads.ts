@@ -192,6 +192,7 @@ async function run(job: Job): Promise<void> {
       questionId: a.questionId,
       questionText: a.questionText,
       durationMs: a.durationMs,
+      speechMs: a.speechMs,
       endedBy: a.endedBy,
       repeatsUsed: a.repeatsUsed,
       noResponse,

@@ -1,19 +1,24 @@
-import type { CriterionBand } from '@shared/index';
 import s from './CriterionCard.module.css';
 
 export function CriterionCard({
   name,
   score,
   note,
+  badge,
 }: {
   name: string;
-  score: CriterionBand;
+  /** Whole band 0–9. */
+  score: number;
   note: string;
+  badge?: string;
 }) {
   return (
     <div className={s.card}>
       <div className={s.head}>
-        <span className={s.name}>{name}</span>
+        <span className={s.name}>
+          {name}
+          {badge && <span className={s.badge}>{badge}</span>}
+        </span>
         {/* Integer band — no decimals (ROADMAP: criteria are whole numbers). */}
         <span className={s.score}>{score}</span>
       </div>

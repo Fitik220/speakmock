@@ -38,3 +38,14 @@
   line-height: 1.5;
   color: var(--c-text-muted);
 }
+.badge {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent-light);
+  color: var(--c-accent-hover);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+}

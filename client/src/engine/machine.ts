@@ -123,7 +123,12 @@ export type EngineEvent =
   | {
       type: 'ANSWER_MEDIA';
       answerId: string;
-      media: { mimeType: string; durationMs: number; startedAt: number } | null;
+      media: {
+        mimeType: string;
+        durationMs: number;
+        startedAt: number;
+        speechMs?: number;
+      } | null;
     }
   | { type: 'READY'; now: number }
   | { type: 'REPEAT'; now: number }
@@ -536,7 +541,13 @@ function media(s: EngineState, ev: Extract<EngineEvent, { type: 'ANSWER_MEDIA' }
     ...s,
     answers: s.answers.map((a) =>
       a.id === ev.answerId
-        ? { ...a, mimeType: m.mimeType, durationMs: m.durationMs, startedAt: m.startedAt }
+        ? {
+            ...a,
+            mimeType: m.mimeType,
+            durationMs: m.durationMs,
+            startedAt: m.startedAt,
+            speechMs: m.speechMs,
+          }
         : a,
     ),
   };

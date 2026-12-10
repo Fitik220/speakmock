@@ -15,6 +15,8 @@ export interface RecordingMedia {
   durationMs: number;
   /** Epoch ms */
   startedAt: number;
+  /** Time above the speech threshold; undefined if the level was not measured. */
+  speechMs?: number;
 }
 
 export interface EngineEffects {

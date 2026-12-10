@@ -5,9 +5,11 @@ import { Header } from '../components/Header';
 import { Button } from '../components/Button';
 import { Tabs } from '../components/Tabs';
 import { AnswerCard, type AnswerStatus } from '../components/AnswerCard';
+import { ScorePanel } from '../components/ScorePanel';
 import { api, type ServerAnswer } from '../api/client';
-import { retryUpload, useUploads, type UploadState } from '../engine/uploads';
-import { InfoIcon } from '../components/icons';
+import { highlight } from '../engine/highlight';
+import { retryUpload, type UploadState } from '../engine/uploads';
+import { useServerTest } from '../engine/useServerTest';
 import { formatTime } from '../engine/format';
 import { closeFinished, useSession } from '../engine/session';
 import { loadBlob } from '../engine/storage';
@@ -20,6 +22,13 @@ const TABS: { id: PartId; label: string }[] = [
 ];
 
 const PART_NAME: Record<PartId, string> = { p1: 'Part 1', p2: 'Part 2', p3: 'Part 3' };
+
+const LEGEND = [
+  ['Grammar mistake', '--c-hl-grammar'],
+  ['Weak word choice', '--c-hl-lexis'],
+  ['Filler word', '--c-hl-filler'],
+  ['Possibly unclear', '--c-hl-unclear'],
+] as const;
 
 function formatDuration(ms: number): string {
   const sec = Math.round(ms / 1000);
@@ -55,50 +64,6 @@ function usePlayer() {
     void el.play().catch(stop);
   };
   return { playing, toggle };
-}
-
-const POLL_MS = 2000;
-
-/**
- * Server view of the answers (transcripts). Polls every 2 s while something is
- * still moving: an upload in flight, or a transcription pending/processing.
- */
-function useServerAnswers(serverId: string | null, answers: Answer[]) {
-  const [byId, setById] = useState<Record<string, ServerAnswer>>({});
-  const [tick, setTick] = useState(0);
-  const uploads = useUploads((st) => st.byAnswer);
-
-  const busy = answers.some((a) => {
-    if (a.noResponse) return false;
-    const up = uploads[a.id]?.state;
-    if (up === 'queued' || up === 'uploading') return true;
-    const sa = byId[a.id];
-    if (!sa) return up === 'done';
-    return sa.stt.status === 'pending' || sa.stt.status === 'processing';
-  });
-
-  useEffect(() => {
-    if (!serverId) return;
-    let stop = false;
-    let timer: number | undefined;
-    const load = async () => {
-      try {
-        const t = await api.getTest(serverId);
-        if (stop) return;
-        setById(Object.fromEntries(t.answers.map((a) => [a.answerId, a])));
-      } catch {
-        // offline / server down: keep the last view, try again
-      }
-      if (!stop && busy) timer = window.setTimeout(() => void load(), POLL_MS);
-    };
-    void load();
-    return () => {
-      stop = true;
-      window.clearTimeout(timer);
-    };
-  }, [serverId, busy, tick]);
-
-  return { byId, uploads, refresh: () => setTick((n) => n + 1) };
 }
 
 function statusOf(
@@ -138,7 +103,15 @@ export default function Results() {
   const firstPart = (['p1', 'p2', 'p3'] as PartId[]).find((p) => answers.some((a) => a.part === p));
   const [tab, setTab] = useState<PartId>(firstPart ?? 'p1');
   const player = usePlayer();
-  const server = useServerAnswers(session.serverSessionId ?? null, answers);
+  const serverId = session.serverSessionId ?? null;
+  const server = useServerTest(serverId, answers);
+  const score = server.phase.kind === 'done' ? server.phase.score : null;
+  const shortLongTurn = !!score?.metrics?.summary.part2Monologue?.short;
+
+  const retake = () => {
+    closeFinished();
+    navigate('/');
+  };
 
   // "Part 1 · Hometown", "Part 2 · Long turn · 1:47 of 2:00" (as in the design).
   const tags = useMemo(() => {
@@ -148,13 +121,14 @@ export default function Results() {
     session.plan.card.part3.forEach((p) => p.questions.forEach((q) => topicOf.set(q.id, p.title)));
     return (a: Answer) => {
       if (a.questionId.startsWith('card:')) {
-        return `Part 2 · Long turn · ${formatTime(a.durationMs / 1000)} of 2:00`;
+        const short = shortLongTurn ? ' · under 1 minute' : '';
+        return `Part 2 · Long turn · ${formatTime(a.durationMs / 1000)} of 2:00${short}`;
       }
       if (a.part === 'p2') return 'Part 2 · Round-off question';
       const topic = topicOf.get(a.questionId) ?? '';
       return `${PART_NAME[a.part]} · ${topic.charAt(0).toUpperCase()}${topic.slice(1)}`;
     };
-  }, [session.plan]);
+  }, [session.plan, shortLongTurn]);
 
   const list = answers.filter((a) => a.part === tab);
 
@@ -163,17 +137,10 @@ export default function Results() {
       <Header>
         <div className={s.actions}>
           {/* PDF via window.print + print styles — later stage. */}
-          <Button variant="secondary" disabled title="Available once scoring is ready">
+          <Button variant="secondary" disabled title="Coming soon">
             Download report
           </Button>
-          <Button
-            onClick={() => {
-              closeFinished();
-              navigate('/');
-            }}
-          >
-            Retake test
-          </Button>
+          <Button onClick={retake}>Retake test</Button>
         </div>
       </Header>
 
@@ -183,22 +150,36 @@ export default function Results() {
           <h1 className={s.h1}>Your Speaking results</h1>
         </div>
 
-        <section className={s.pending} aria-label="Scores">
-          <InfoIcon />
-          <div className={s.pendingText}>
-            <strong>Scoring comes in the next update</strong>
-            <span>
-              Band scores, speech metrics and feedback on every answer will appear here. For now you
-              can listen to your recordings below.
-            </span>
-          </div>
-        </section>
+        <ScorePanel
+          phase={server.phase}
+          testMs={session.clock}
+          onRetake={retake}
+          onRetryScore={() => {
+            if (!serverId) return;
+            void api.retryScore(serverId).then(server.refresh, server.refresh);
+          }}
+        />
 
         <section className={s.answers}>
           <div className={s.answersHead}>
             <h2 className={s.h2}>Your answers</h2>
             <Tabs tabs={TABS} value={tab} onChange={setTab} idPrefix="answers" />
           </div>
+          {score && (
+            <div className={s.legend}>
+              {LEGEND.map(([label, color]) => (
+                <span key={label}>
+                  <span className={s.swatch} style={{ background: `var(${color})` }} />
+                  {label}
+                </span>
+              ))}
+            </div>
+          )}
+          {score?.failedReviews.includes(tab) && (
+            <p className={s.empty}>
+              Feedback for {PART_NAME[tab]} couldn’t be prepared. Your bands are not affected.
+            </p>
+          )}
           <div
             className={s.panel}
             role="tabpanel"
@@ -210,12 +191,11 @@ export default function Results() {
                 const sa = server.byId[a.id];
                 const up = server.uploads[a.id];
                 const status = statusOf(a, up?.state, up?.error ?? '', sa, () => {
-                  if (!session.serverSessionId) return;
-                  void api
-                    .retryStt(session.serverSessionId, a.id)
-                    .then(server.refresh, server.refresh);
+                  if (!serverId) return;
+                  void api.retryStt(serverId, a.id).then(server.refresh, server.refresh);
                 });
                 const text = !status && sa?.stt.status === 'done' ? sa.stt.text : '';
+                const review = score?.reviews.find((x) => x.answerId === a.id);
                 return (
                   <AnswerCard
                     key={a.id}
@@ -226,7 +206,9 @@ export default function Results() {
                     onPlay={() => void player.toggle(a)}
                     noAudio={a.noResponse}
                     status={status}
-                    parts={text ? [{ t: text }] : undefined}
+                    parts={text ? highlight(text, review?.mistakes ?? []) : undefined}
+                    feedback={review?.feedback}
+                    better={review?.better}
                   />
                 );
               })

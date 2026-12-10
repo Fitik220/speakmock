@@ -3,3 +3,4 @@ dist
 design-reference
 *.zip
 ROADMAP.md
+server/src/scoring/descriptors.md

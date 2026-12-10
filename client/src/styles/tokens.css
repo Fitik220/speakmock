@@ -41,6 +41,7 @@
   --c-hl-grammar: #fde2df;
   --c-hl-lexis: #fff0c2;
   --c-hl-filler: #e4e4e0;
+  --c-hl-unclear: #dbe3fb; /* not in the design: 4th mistake type (Stage 5) */
 
   /* Typography */
   --font-body: Inter, system-ui, sans-serif;

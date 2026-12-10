@@ -59,6 +59,8 @@ export interface Answer {
   blobKey: string;
   mimeType: string;
   durationMs: number;
+  /** Time the level was above the speech threshold (VAD). */
+  speechMs?: number;
   /** Epoch ms */
   startedAt: number;
   repeatsUsed: number;
@@ -75,18 +77,62 @@ export interface TestSession {
   answers: Answer[];
 }
 
-/** Integer band 0–9 per criterion. */
-export type CriterionBand = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+// ── Score ────────────────────────────────────────────────────────────
+// Mirrors server/src/scoring (score.ts, metrics.ts): what GET /api/tests/:id returns.
 
-export interface ScoreResult {
-  fluency: CriterionBand;
-  lexical: CriterionBand;
-  grammar: CriterionBand;
-  pronunciation: CriterionBand;
-  /** Mean of the four criteria, rounded down to 0.5. */
-  overall: number;
+export interface CriterionScore {
+  /** Whole band 0–9. */
+  band: number;
+  rationale: string;
 }
 
-/** IELTS rule: average rounded DOWN to the nearest 0.5. */
-export const overallBand = (scores: number[]): number =>
-  Math.floor((scores.reduce((a, b) => a + b, 0) / scores.length) * 2) / 2;
+export interface Mistake {
+  /** Exact substring of the transcript. */
+  quote: string;
+  type: 'grammar' | 'vocabulary' | 'filler' | 'pronunciation';
+  /** Empty for fillers. */
+  fix: string;
+  note: string;
+}
+
+export interface AnswerReview {
+  answerId: string;
+  mistakes: Mistake[];
+  feedback: string;
+  /** "Band 7+ version" */
+  better: string;
+}
+
+export interface SpeechMetrics {
+  speechSec: number;
+  /** null: too few words. */
+  wpm: number | null;
+  longPauses: number;
+  fillers: number;
+}
+
+export interface TestMetrics {
+  total: SpeechMetrics;
+  parts: (SpeechMetrics & { part: PartId })[];
+  summary: {
+    answers: number;
+    withText: number;
+    /** Answers the filler count is based on. */
+    fillersReliableAnswers: number;
+    topFillers: string[];
+    part2Monologue: { sec: number; short: boolean } | null;
+  };
+}
+
+export interface TestScore {
+  status: 'pending' | 'done' | 'insufficient' | 'failed';
+  /** For "insufficient". */
+  reason?: 'speech' | 'answers' | 'technical' | '';
+  /** Mean of the four criteria, rounded down to 0.5. */
+  overall: number | null;
+  criteria: Record<'FC' | 'LR' | 'GRA' | 'PR', CriterionScore> | null;
+  metrics: TestMetrics | null;
+  reviews: AnswerReview[];
+  /** Parts without feedback because their review failed. */
+  failedReviews: PartId[];
+}

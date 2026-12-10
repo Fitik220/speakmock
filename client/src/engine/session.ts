@@ -125,11 +125,18 @@ const effects: EngineEffects = {
       mimeType: result.mimeType,
       durationMs: result.durationMs,
       startedAt: result.startedAt,
+      speechMs: entry.vad?.speechMs,
     };
   },
 
-  pauseRecording: () => void active?.rec.then((r) => r?.pause()),
-  resumeRecording: () => void active?.rec.then((r) => r?.resume()),
+  pauseRecording: () => {
+    active?.vad?.setPaused(true);
+    void active?.rec.then((r) => r?.pause());
+  },
+  resumeRecording: () => {
+    active?.vad?.setPaused(false);
+    void active?.rec.then((r) => r?.resume());
+  },
 
   persist(state) {
     queueUploads(state);

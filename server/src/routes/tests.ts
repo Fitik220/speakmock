@@ -5,6 +5,8 @@ import { TestSession } from '../models/TestSession.js';
 import { Answer } from '../models/Answer.js';
 import type { AudioStorage } from '../storage/audio.js';
 import type { SttQueue } from '../stt/queue.js';
+import { ScoreResult } from '../models/ScoreResult.js';
+import { inputKey, MAX_RUNS, type Scorer } from '../scoring/runner.js';
 
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 /** Accepted containers (codecs parameter ignored) → file extension. */
@@ -26,7 +28,11 @@ const ENDED_BY = ['user', 'silence', 'timeLimit'];
 export interface TestsRouterDeps {
   storage: AudioStorage;
   stt: SttQueue;
+  scorer: Scorer;
   maxTestsPerDay: number;
+  unlimitedUserIds?: string[];
+  /** POST /:id/rescore exists only in development. */
+  allowRescore?: boolean;
 }
 
 type UserRequest = Request & { userId: string };
@@ -89,7 +95,36 @@ function publicAnswer(a: InstanceType<typeof Answer>) {
 
 const plural = (n: number) => `${n} test${n === 1 ? '' : 's'}`;
 
-export function testsRouter({ storage, stt, maxTestsPerDay }: TestsRouterDeps): Router {
+/** What Results needs. A result that does not cover the current answers is "pending". */
+async function publicScore(
+  session: InstanceType<typeof TestSession>,
+  answers: InstanceType<typeof Answer>[],
+) {
+  if (session.status !== 'finished') return null;
+  const r = await ScoreResult.findOne({ sessionId: session._id }).lean();
+  if (!r || r.status === 'pending' || r.inputKey !== inputKey(answers)) {
+    return { status: 'pending' as const };
+  }
+  return {
+    status: r.status,
+    reason: r.reason,
+    overall: r.overall,
+    criteria: r.criteria,
+    metrics: r.metrics,
+    reviews: r.reviews,
+    failedReviews: r.failedReviews,
+    promptVersion: r.promptVersion,
+  };
+}
+
+export function testsRouter({
+  storage,
+  stt,
+  scorer,
+  maxTestsPerDay,
+  unlimitedUserIds = [],
+  allowRescore = false,
+}: TestsRouterDeps): Router {
   const r = Router();
   r.use(requireUser);
 
@@ -119,15 +154,16 @@ export function testsRouter({ storage, stt, maxTestsPerDay }: TestsRouterDeps): 
         return;
       }
 
+      const limit = unlimitedUserIds.includes(req.userId) ? Infinity : maxTestsPerDay;
       const ip = req.ip ?? '';
       const since = new Date(Date.now() - DAY_MS);
       const [byUser, byIp] = await Promise.all([
         TestSession.countDocuments({ userId: req.userId, startedAt: { $gte: since } }),
         ip ? TestSession.countDocuments({ ip, startedAt: { $gte: since } }) : 0,
       ]);
-      if (byUser >= maxTestsPerDay || byIp >= maxTestsPerDay) {
+      if (byUser >= limit || byIp >= limit) {
         const oldest = await TestSession.findOne(
-          byUser >= maxTestsPerDay
+          byUser >= limit
             ? { userId: req.userId, startedAt: { $gte: since } }
             : { ip, startedAt: { $gte: since } },
         ).sort({ startedAt: 1 });
@@ -135,7 +171,7 @@ export function testsRouter({ storage, stt, maxTestsPerDay }: TestsRouterDeps): 
         const hours = Math.max(1, Math.ceil((retryAt - Date.now()) / 3_600_000));
         res.set('Retry-After', String(Math.ceil((retryAt - Date.now()) / 1000)));
         res.status(429).json({
-          error: `You've used all ${plural(maxTestsPerDay)} for today. You can start a new one in about ${hours} h.`,
+          error: `You've used all ${plural(limit)} for today. You can start a new one in about ${hours} h.`,
           retryAt: new Date(retryAt).toISOString(),
         });
         return;
@@ -219,6 +255,7 @@ export function testsRouter({ storage, stt, maxTestsPerDay }: TestsRouterDeps): 
           audioPath,
           mimeType,
           durationMs: Math.max(0, Number(meta.durationMs) || 0),
+          speechMs: typeof meta.speechMs === 'number' && meta.speechMs >= 0 ? meta.speechMs : null,
           endedBy: (ENDED_BY.includes(String(meta.endedBy)) ? String(meta.endedBy) : 'user') as
             'user' | 'silence' | 'timeLimit',
           repeatsUsed: Math.max(0, Number(meta.repeatsUsed) || 0),
@@ -232,6 +269,7 @@ export function testsRouter({ storage, stt, maxTestsPerDay }: TestsRouterDeps): 
         return;
       }
       if (!noResponse) void stt.enqueue(answerId);
+      else void scorer.score(session.id); // may arrive after "finish"
       res.status(202).json({ answer: publicAnswer(doc) });
     }),
   );
@@ -266,16 +304,48 @@ export function testsRouter({ storage, stt, maxTestsPerDay }: TestsRouterDeps): 
         s.finishedAt = new Date();
         await s.save();
       }
+      void scorer.score(s.id);
       res.json({ id: s.id, status: s.status, finishedAt: s.finishedAt });
     }),
   );
+
+  // "Try again" after a scoring failure. Does nothing for a test that has a result.
+  r.post(
+    '/:id/score',
+    wrap(async (req, res) => {
+      const s = await ownSession(req);
+      await ScoreResult.updateOne(
+        { sessionId: s._id, status: 'failed', runCount: { $lt: MAX_RUNS } },
+        { $set: { status: 'pending' } },
+      );
+      void scorer.score(s.id);
+      res.status(202).json({ ok: true });
+    }),
+  );
+
+  if (allowRescore) {
+    r.post(
+      '/:id/rescore',
+      wrap(async (req, res) => {
+        const s = await ownSession(req);
+        if (s.status !== 'finished') throw new HttpError(409, 'The test is not finished.');
+        await scorer.score(s.id, { force: true });
+        const score = await ScoreResult.findOne({ sessionId: s._id }, { _id: 0 }).lean();
+        res.json({ score });
+      }),
+    );
+  }
 
   r.get(
     '/:id',
     wrap(async (req, res) => {
       const s = await ownSession(req);
       const answers = await Answer.find({ sessionId: s._id }).sort({ createdAt: 1 });
+      const score = await publicScore(s, answers);
+      // Self-healing: a finished test without a result gets one when it is opened.
+      if (score?.status === 'pending' && !scorer.isRunning(s.id)) void scorer.score(s.id);
       res.json({
+        score,
         session: {
           id: s.id,
           clientSessionId: s.clientSessionId,
