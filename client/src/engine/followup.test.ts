@@ -21,7 +21,7 @@ function sim(mode: TestMode) {
     sessionId: 's1',
     mode,
     // Every topic, so that setQuestion can reach any question.
-    plan: { ...buildPlan('place-liked', () => 0), topics: bank.part1Topics },
+    plan: { ...buildPlan('p2-beautiful-city', () => 0), topics: bank.part1Topics },
     autoStart: false,
     createdAt: 0,
   });
@@ -72,30 +72,31 @@ const next: FollowupChoice = { action: 'next', followupId: null };
 describe('Part 1: "Why?"', () => {
   it('is asked after a short answer and belongs to its question', () => {
     const t = sim('p1');
-    t.setQuestion('p1-home-2');
+    t.setQuestion('p1-current-home-2');
     t.answer(3 * S);
     expect(t.said()).toEqual(['Why?']);
     t.answer(10 * S);
     expect(t.s.answers[1]).toMatchObject({
       questionId: 'followup:why',
       questionText: 'Why?',
-      parentQuestionId: 'p1-home-2',
+      parentQuestionId: 'p1-current-home-2',
       part: 'p1',
     });
     // …then the test goes on from the parent's place.
-    expect(t.s.question?.id).toBe('p1-home-3');
+    expect(t.s.question?.id).toBe('p1-current-home-3');
   });
 
   it('asks "Why not?" where the bank says so', () => {
     const t = sim('p1');
-    t.setQuestion('p1-technology-4');
+    t.setQuestion('p1-maps-1');
+    t.s.question!.whyFollowup = 'whynot';
     t.answer(2 * S);
     expect(t.said()).toEqual(['Why not?']);
   });
 
   it.each([
-    ['6 s of speech or more', 'p1-hometown-4', 6 * S],
-    ['silence', 'p1-hometown-4', 300],
+    ['6 s of speech or more', 'p1-hometown-3', 6 * S],
+    ['silence', 'p1-hometown-3', 300],
     ['a question without the flag', 'p1-hometown-1', 2 * S],
   ])('is not asked after %s', (_, id, speech) => {
     const t = sim('p1');
@@ -107,7 +108,7 @@ describe('Part 1: "Why?"', () => {
   it('is asked twice per part at most, and never about a "Why?"', () => {
     const t = sim('p1');
     for (const expected of [1, 2, 2]) {
-      t.setQuestion('p1-home-2');
+      t.setQuestion('p1-current-home-2');
       t.s.question!.parentId = undefined;
       t.answer(2 * S);
       if (t.s.question?.parentId) t.answer(2 * S);
@@ -117,7 +118,7 @@ describe('Part 1: "Why?"', () => {
 
   it('uses the length of the answer when the level was not measured', () => {
     const t = sim('p1');
-    t.setQuestion('p1-hometown-4');
+    t.setQuestion('p1-hometown-3');
     t.send({ type: 'CONTINUE' });
     t.send({ type: 'ANSWER_START', at: 1 });
     t.wait(3 * S);

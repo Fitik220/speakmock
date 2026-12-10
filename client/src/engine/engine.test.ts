@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TestMode } from '@shared/index';
 import { createDriver, type Driver, type EngineEffects } from './driver';
 import { createSession, reduce, rewind, TIMING, type EngineState, type Stage } from './machine';
-import { bank, buildPlan, RANDOM_CARD, type TestPlan } from './plan';
+import { bank, buildPlan, OPENING_TOPICS, RANDOM_CARD, type TestPlan } from './plan';
 import { MAX_LINE_CHARS, SCRIPT, type Line } from './script';
 import { allLines } from './lines';
 
@@ -17,7 +17,7 @@ const SPEECH_MS = 1000; // fake examiner: every line takes 1 s
 const S = 1000;
 
 /** Deterministic plan: first topic, given card. */
-const plan = (cardId = 'place-liked') => buildPlan(cardId, () => 0);
+const plan = (cardId = 'p2-beautiful-city') => buildPlan(cardId, () => 0);
 
 function fakeEffects(opts: { speechFails?: boolean } = {}) {
   const log: string[] = [];
@@ -89,9 +89,9 @@ afterEach(() => vi.useRealTimers());
 describe('question bank & script', () => {
   it('has the agreed shape and unique ids', () => {
     expect(bank.part1Intro).toHaveLength(3);
-    expect(bank.part1Topics).toHaveLength(15);
+    expect(bank.part1Topics).toHaveLength(30);
     bank.part1Topics.forEach((t) => expect(t.questions).toHaveLength(4));
-    expect(bank.cueCards).toHaveLength(15);
+    expect(bank.cueCards).toHaveLength(47);
     const ids = new Set<string>();
     const all = [
       ...bank.part1Intro,
@@ -112,7 +112,7 @@ describe('question bank & script', () => {
 
   it('keeps every spoken line short (Chrome cuts long utterances)', () => {
     const lines = allLines(bank).map((l) => l.text);
-    expect(lines.length).toBeGreaterThan(250);
+    expect(lines.length).toBeGreaterThan(700);
     lines.forEach((l) => expect(l.length, l).toBeLessThanOrEqual(MAX_LINE_CHARS));
   });
 });
@@ -134,6 +134,59 @@ describe('plan', () => {
           expect(at).toEqual([...new Set(at)].sort((a, b) => a - b));
         }
       }
+    }
+  });
+});
+
+describe('Part 1 topics', () => {
+  it('opens with home, job / studies or hometown, then takes a general topic', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 400; i++) {
+      const p = buildPlan();
+      expect(p.intro.map((q) => q.id)).toEqual(['p1-intro-name', 'p1-intro-from']);
+      expect(p.topics).toHaveLength(2);
+      expect(OPENING_TOPICS.flat()).toContain(p.topics[0].id);
+      expect(OPENING_TOPICS.flat()).not.toContain(p.topics[1].id);
+      seen.add(p.topics[0].id);
+    }
+    expect([...seen].sort()).toEqual(OPENING_TOPICS.flat().sort());
+  });
+
+  it('ignores ids that are no longer in the bank', () => {
+    expect(bank.cueCards.map((c) => c.id)).toContain(buildPlan('place-liked').card.id);
+    const part1Topics = bank.part1Topics.filter((t) => !OPENING_TOPICS.flat().includes(t.id));
+    expect(buildPlan(RANDOM_CARD, Math.random, { ...bank, part1Topics }).topics).toHaveLength(1);
+  });
+});
+
+describe('the whole bank', () => {
+  it.each(['full', 'p1', 'p2', 'p3'] as const)('%s: every card plays through', (mode) => {
+    const rendered = new Map(allLines(bank).map((l) => [l.id, l.text]));
+    for (const card of bank.cueCards) {
+      let s = createSession({
+        sessionId: 'x',
+        mode,
+        plan: buildPlan(card.id),
+        autoStart: false,
+        createdAt: 0,
+      });
+      let now = 0;
+      for (let i = 0; i < 200 && s.stage !== 'finished'; i++) {
+        const t = s.turn;
+        now += 1000;
+        if (t.type === 'examiner') {
+          t.lines.forEach((l) => expect(rendered.get(l.id), l.id).toBe(l.text));
+          s = reduce(s, { type: 'CONTINUE', now });
+        } else if (t.type === 'prep') s = reduce(s, { type: 'READY', now });
+        else if (t.type === 'waiting') s = reduce(s, { type: 'ANSWER_START', now, at: 1 });
+        else if (t.type === 'answering') {
+          // Short answers: "Why?" and the follow-ups are asked too.
+          s = reduce(s, { type: 'ANSWER_STOP', now, endedBy: 'user', speechMs: 3000 });
+        } else s = reduce(s, { type: 'TICK', now });
+      }
+      expect(s.stage).toBe('finished');
+      const asked = s.answers.filter((a) => !a.parentQuestionId);
+      expect(asked).toHaveLength({ full: 13, p1: 6, p2: 2, p3: 5 }[mode]);
     }
   });
 });
@@ -172,7 +225,7 @@ describe('full test', () => {
     const s = st(d);
     expect(s.answers.every((a) => a.durationMs === 1234 && a.mimeType === 'audio/webm')).toBe(true);
     expect(s.answers.filter((a) => a.part === 'p2').map((a) => a.questionId)).toEqual([
-      'card:place-liked',
+      'card:p2-beautiful-city',
       s.plan.roundOff.id,
     ]);
     expect(s.answers.filter((a) => a.part === 'p1' && !a.parentQuestionId)).toHaveLength(6);
@@ -350,7 +403,7 @@ describe('Part 2', () => {
     await tick(TIMING.P2_SPEAK_MS + 200);
     expect(st(d).answers[0]).toMatchObject({
       endedBy: 'timeLimit',
-      questionId: 'card:place-liked',
+      questionId: 'card:p2-beautiful-city',
       part: 'p2',
     });
     expect(st(d).stage).toBe('p2roundoff');
