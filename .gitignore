@@ -4,3 +4,7 @@ dist
 *.local
 *.log
 samples/
+
+# Server runtime data
+server/uploads/
+server/.data/

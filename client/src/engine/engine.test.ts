@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TestMode } from '@shared/index';
 import { createDriver, type Driver, type EngineEffects } from './driver';
 import { createSession, reduce, rewind, TIMING, type EngineState, type Stage } from './machine';
-import { bank, buildPlan } from './plan';
+import { bank, buildPlan, RANDOM_CARD } from './plan';
 import { MAX_LINE_CHARS, SCRIPT, type Line } from './script';
 import { allLines } from './lines';
 
@@ -197,11 +197,36 @@ describe('Part 1', () => {
     d.dispose();
   });
 
+  it('keeps the server session id, also after the test has finished', () => {
+    const s = createSession({
+      sessionId: 'x',
+      mode: 'p1',
+      plan: buildPlan(RANDOM_CARD, () => 0),
+      autoStart: false,
+      createdAt: 0,
+    });
+    expect(s.serverSessionId).toBeNull();
+    const r = reduce(s, { type: 'SERVER_SESSION', id: 'srv1' });
+    expect(r.serverSessionId).toBe('srv1');
+    expect(
+      reduce({ ...r, stage: 'finished' }, { type: 'SERVER_SESSION', id: 'srv2' }).serverSessionId,
+    ).toBe('srv2');
+  });
+
   it('counts the limit from the end of the question, also with no answer at all', async () => {
     const { d } = start('p1');
     await untilTurn(d, ['waiting']);
     await tick(TIMING.P1_ANSWER_LIMIT_MS + 100);
-    expect(st(d).answers).toHaveLength(0);
+    // Saved as "no answer": no audio, but the question stays in the record.
+    expect(st(d).answers).toEqual([
+      expect.objectContaining({
+        questionId: 'p1-intro-name',
+        noResponse: true,
+        durationMs: 0,
+        blobKey: '',
+        endedBy: 'timeLimit',
+      }),
+    ]);
     expect(st(d).question?.id).toBe('p1-intro-from');
     d.dispose();
   });

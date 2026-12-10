@@ -64,6 +64,8 @@ export interface Answer {
   repeatsUsed: number;
   autoStopped: boolean;
   endedBy: AnswerEndedBy;
+  /** The candidate never started answering before the limit — no audio. */
+  noResponse?: boolean;
 }
 
 export interface TestSession {

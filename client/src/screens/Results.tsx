@@ -4,7 +4,9 @@ import type { Answer, PartId } from '@shared/index';
 import { Header } from '../components/Header';
 import { Button } from '../components/Button';
 import { Tabs } from '../components/Tabs';
-import { AnswerCard } from '../components/AnswerCard';
+import { AnswerCard, type AnswerStatus } from '../components/AnswerCard';
+import { api, type ServerAnswer } from '../api/client';
+import { retryUpload, useUploads, type UploadState } from '../engine/uploads';
 import { InfoIcon } from '../components/icons';
 import { formatTime } from '../engine/format';
 import { closeFinished, useSession } from '../engine/session';
@@ -55,13 +57,88 @@ function usePlayer() {
   return { playing, toggle };
 }
 
+const POLL_MS = 2000;
+
+/**
+ * Server view of the answers (transcripts). Polls every 2 s while something is
+ * still moving: an upload in flight, or a transcription pending/processing.
+ */
+function useServerAnswers(serverId: string | null, answers: Answer[]) {
+  const [byId, setById] = useState<Record<string, ServerAnswer>>({});
+  const [tick, setTick] = useState(0);
+  const uploads = useUploads((st) => st.byAnswer);
+
+  const busy = answers.some((a) => {
+    if (a.noResponse) return false;
+    const up = uploads[a.id]?.state;
+    if (up === 'queued' || up === 'uploading') return true;
+    const sa = byId[a.id];
+    if (!sa) return up === 'done';
+    return sa.stt.status === 'pending' || sa.stt.status === 'processing';
+  });
+
+  useEffect(() => {
+    if (!serverId) return;
+    let stop = false;
+    let timer: number | undefined;
+    const load = async () => {
+      try {
+        const t = await api.getTest(serverId);
+        if (stop) return;
+        setById(Object.fromEntries(t.answers.map((a) => [a.answerId, a])));
+      } catch {
+        // offline / server down: keep the last view, try again
+      }
+      if (!stop && busy) timer = window.setTimeout(() => void load(), POLL_MS);
+    };
+    void load();
+    return () => {
+      stop = true;
+      window.clearTimeout(timer);
+    };
+  }, [serverId, busy, tick]);
+
+  return { byId, uploads, refresh: () => setTick((n) => n + 1) };
+}
+
+function statusOf(
+  a: Answer,
+  upload: UploadState | undefined,
+  uploadError: string,
+  sa: ServerAnswer | undefined,
+  retryStt: () => void,
+): AnswerStatus | undefined {
+  if (a.noResponse) return { kind: 'muted', label: 'No answer' };
+  if (upload === 'failed') {
+    return {
+      kind: 'error',
+      label: `Upload failed${uploadError ? ` — ${uploadError}` : ''}`,
+      onRetry: () => void retryUpload(a.id),
+    };
+  }
+  if (upload === 'queued' || upload === 'uploading') return { kind: 'busy', label: 'Uploading…' };
+  if (!sa) return upload === 'done' ? { kind: 'busy', label: 'Transcribing…' } : undefined;
+  switch (sa.stt.status) {
+    case 'pending':
+    case 'processing':
+      return { kind: 'busy', label: 'Transcribing…' };
+    case 'empty':
+      return { kind: 'muted', label: "Couldn't hear anything" };
+    case 'failed':
+      return { kind: 'error', label: 'Failed', onRetry: retryStt };
+    default:
+      return undefined;
+  }
+}
+
 export default function Results() {
   const navigate = useNavigate();
   const session = useSession((st) => (st.state?.stage === 'finished' ? st.state : st.last))!;
-  const answers = session.answers.filter((a) => a.durationMs > 0);
+  const answers = session.answers.filter((a) => a.durationMs > 0 || a.noResponse);
   const firstPart = (['p1', 'p2', 'p3'] as PartId[]).find((p) => answers.some((a) => a.part === p));
   const [tab, setTab] = useState<PartId>(firstPart ?? 'p1');
   const player = usePlayer();
+  const server = useServerAnswers(session.serverSessionId ?? null, answers);
 
   // "Part 1 · Hometown", "Part 2 · Long turn · 1:47 of 2:00" (as in the design).
   const tags = useMemo(() => {
@@ -129,16 +206,30 @@ export default function Results() {
             aria-labelledby={`answers-tab-${tab}`}
           >
             {list.length ? (
-              list.map((a) => (
-                <AnswerCard
-                  key={a.id}
-                  tag={tags(a)}
-                  question={a.questionText}
-                  length={formatTime(a.durationMs / 1000)}
-                  playing={player.playing === a.id}
-                  onPlay={() => void player.toggle(a)}
-                />
-              ))
+              list.map((a) => {
+                const sa = server.byId[a.id];
+                const up = server.uploads[a.id];
+                const status = statusOf(a, up?.state, up?.error ?? '', sa, () => {
+                  if (!session.serverSessionId) return;
+                  void api
+                    .retryStt(session.serverSessionId, a.id)
+                    .then(server.refresh, server.refresh);
+                });
+                const text = !status && sa?.stt.status === 'done' ? sa.stt.text : '';
+                return (
+                  <AnswerCard
+                    key={a.id}
+                    tag={tags(a)}
+                    question={a.questionText}
+                    length={formatTime(a.durationMs / 1000)}
+                    playing={player.playing === a.id}
+                    onPlay={() => void player.toggle(a)}
+                    noAudio={a.noResponse}
+                    status={status}
+                    parts={text ? [{ t: text }] : undefined}
+                  />
+                );
+              })
             ) : (
               <p className={s.empty}>No recorded answers in {PART_NAME[tab]}.</p>
             )}

@@ -17,6 +17,7 @@ import { bank, RANDOM_CARD } from '../engine/plan';
 import { discardSaved, startTest, useSession } from '../engine/session';
 import { partNumber, ROUTE_OF_STAGE } from '../engine/selectors';
 import { resumeSaved } from '../engine/session';
+import { ApiError } from '../api/client';
 import s from './Start.module.css';
 
 const MODES: { id: TestMode; label: string }[] = [
@@ -97,6 +98,8 @@ export default function Start() {
   const ctxState = useAudioContextState((st) => st.state);
   const blocked = mic.permission === 'denied' || mic.permission === 'unsupported';
   const [starting, setStarting] = useState(false);
+  /** Server refused to start (daily limit, …) — shown above the Start button. */
+  const [startError, setStartError] = useState<string | null>(null);
   const blockedRef = useRef<HTMLDivElement>(null);
 
   // Bring the instructions into view once they are rendered (after the
@@ -115,12 +118,17 @@ export default function Start() {
     if (starting) return;
     if (mic.permission === 'unsupported') return showBlocked();
     setStarting(true);
+    setStartError(null);
     const result = await requestMic(); // denied → no new prompt, just re-reads permissions
-    setStarting(false);
     if (result === 'granted') {
-      const state = startTest({ mode, cardId });
-      navigate(ROUTE_OF_STAGE[state.stage]);
+      try {
+        const state = await startTest({ mode, cardId });
+        navigate(ROUTE_OF_STAGE[state.stage]);
+      } catch (e) {
+        setStartError(e instanceof ApiError ? e.message : 'Could not start the test. Try again.');
+      }
     } else if (result === 'denied' || result === 'unsupported') showBlocked();
+    setStarting(false);
   };
 
   const onResume = () => {
@@ -339,6 +347,12 @@ export default function Start() {
               <MicTest onRecord={() => setChecking(true)} />
             </>
           )}
+          {startError && (
+            <div className={s.startError} role="alert">
+              <InfoIcon />
+              <span>{startError}</span>
+            </div>
+          )}
           <Button
             size="xl"
             block
@@ -351,6 +365,11 @@ export default function Start() {
               <>
                 <span className="spinner" aria-hidden="true" />
                 Waiting for microphone permission…
+              </>
+            ) : starting ? (
+              <>
+                <span className="spinner" aria-hidden="true" />
+                Starting…
               </>
             ) : (
               <>

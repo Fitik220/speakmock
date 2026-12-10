@@ -14,7 +14,7 @@
     "typecheck": "tsc -p shared && tsc -p client --noEmit && tsc -p server --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "npm run test -w client"
+    "test": "npm run test -w client && npm run test -w server"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

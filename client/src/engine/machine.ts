@@ -78,6 +78,8 @@ export interface Checkpoint {
 export interface EngineState {
   v: 1;
   sessionId: string;
+  /** TestSession id on the server (null until it has been created). */
+  serverSessionId: string | null;
   mode: TestMode;
   plan: TestPlan;
   stage: Stage;
@@ -128,10 +130,13 @@ export type EngineEvent =
   | { type: 'PAUSE'; now: number }
   | { type: 'RESUME'; now: number }
   | { type: 'NOTES'; notes: string }
+  /** The server session was created (possibly late, after an offline start). */
+  | { type: 'SERVER_SESSION'; id: string }
   | { type: 'SET_AUTOSTART'; value: boolean };
 
 export interface StartConfig {
   sessionId: string;
+  serverSessionId?: string | null;
   mode: TestMode;
   plan: TestPlan;
   autoStart: boolean;
@@ -357,11 +362,35 @@ function closeAnswer(s: EngineState, endedBy: AnswerEndedBy): EngineState {
   return { ...s, answers: [...s.answers, answer], answerSeq: s.answerSeq + 1 };
 }
 
+/** Time ran out before the candidate pressed the mic: an answer without audio. */
+function recordNoResponse(s: EngineState): EngineState {
+  const q = s.question;
+  if (!q) return s;
+  const id = answerIdFor(s);
+  const answer: Answer = {
+    id,
+    sessionId: s.sessionId,
+    part: q.part,
+    questionId: q.id,
+    questionText: q.text,
+    blobKey: '',
+    mimeType: '',
+    durationMs: 0,
+    startedAt: 0,
+    repeatsUsed: s.repeatsUsed,
+    autoStopped: true,
+    endedBy: 'timeLimit',
+    noResponse: true,
+  };
+  return { ...s, answers: [...s.answers, answer], answerSeq: s.answerSeq + 1 };
+}
+
 // ── public API ──────────────────────────────────────────────────────────
 export function createSession(cfg: StartConfig): EngineState {
   const base: EngineState = {
     v: 1,
     sessionId: cfg.sessionId,
+    serverSessionId: cfg.serverSessionId ?? null,
     mode: cfg.mode,
     plan: cfg.plan,
     stage: 'intro',
@@ -395,6 +424,9 @@ export function createSession(cfg: StartConfig): EngineState {
 }
 
 export function reduce(state: EngineState, ev: EngineEvent): EngineState {
+  if (ev.type === 'SERVER_SESSION') {
+    return state.serverSessionId === ev.id ? state : { ...state, serverSessionId: ev.id };
+  }
   if (state.stage === 'finished')
     return state.turn.type === 'done' && ev.type === 'ANSWER_MEDIA' ? media(state, ev) : state;
 
@@ -407,7 +439,9 @@ export function reduce(state: EngineState, ev: EngineEvent): EngineState {
     case 'TICK': {
       if (s.paused) return state;
       if (t.type === 'prep' && s.clock >= t.endsAt) return startSpeaking(s);
-      if (t.type === 'waiting' && s.clock >= t.deadline) return next(s, [SCRIPT.thanks]);
+      if (t.type === 'waiting' && s.clock >= t.deadline) {
+        return next(recordNoResponse(s), [SCRIPT.thanks]);
+      }
       if (t.type === 'answering' && s.clock >= t.deadline) {
         return next(closeAnswer(s, 'timeLimit'), [SCRIPT.thanks]);
       }

@@ -17,6 +17,16 @@ export interface AnswerCardProps {
   better?: string;
   onPlay?: () => void;
   playing?: boolean;
+  /** No recording (the candidate didn't answer) — no play button. */
+  noAudio?: boolean;
+  /** Upload / transcription progress shown instead of the transcript. */
+  status?: AnswerStatus;
+}
+
+export interface AnswerStatus {
+  kind: 'busy' | 'muted' | 'error';
+  label: string;
+  onRetry?: () => void;
 }
 
 const MARK_LABEL: Record<MarkType, string> = {
@@ -34,6 +44,8 @@ export function AnswerCard({
   better,
   onPlay,
   playing,
+  noAudio,
+  status,
 }: AnswerCardProps) {
   return (
     <article className={s.card}>
@@ -42,17 +54,33 @@ export function AnswerCard({
           <span className={s.tag}>{tag}</span>
           <h3 className={s.q}>{question}</h3>
         </div>
-        <button
-          type="button"
-          className={s.play}
-          aria-label={`${playing ? 'Pause' : 'Play'} your recording, ${length}`}
-          aria-pressed={playing}
-          onClick={onPlay}
-        >
-          {playing ? <PauseIcon /> : <PlayIcon />}
-          {length}
-        </button>
+        {!noAudio && (
+          <button
+            type="button"
+            className={s.play}
+            aria-label={`${playing ? 'Pause' : 'Play'} your recording, ${length}`}
+            aria-pressed={playing}
+            onClick={onPlay}
+          >
+            {playing ? <PauseIcon /> : <PlayIcon />}
+            {length}
+          </button>
+        )}
       </div>
+      {status && (
+        <p
+          className={`${s.status} ${s[status.kind]}`}
+          role={status.kind === 'error' ? 'alert' : 'status'}
+        >
+          {status.kind === 'busy' && <span className="spinner" aria-hidden="true" />}
+          {status.label}
+          {status.onRetry && (
+            <button type="button" className={s.retry} onClick={status.onRetry}>
+              Retry
+            </button>
+          )}
+        </p>
+      )}
       {parts && (
         <p className={s.transcript}>
           {parts.map((p, i) =>

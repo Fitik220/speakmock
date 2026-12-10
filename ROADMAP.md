@@ -14,14 +14,14 @@
 | Frontend | React 18 + TypeScript + Vite, React Router, Zustand (состояние), CSS Modules или обычный CSS с токенами |
 | Backend | Node.js + Express + TypeScript |
 | БД | MongoDB (Atlas free tier) + Mongoose |
-| Распознавание речи (STT) | Groq `whisper-large-v3-turbo`, `response_format=verbose_json`, `timestamp_granularities=["word","segment"]` |
-| LLM (оценка + Part 3) | DeepSeek `deepseek-flash` через OpenAI-совместимый API (`https://api.deepseek.com`) |
-| Озвучка экзаменатора | `window.speechSynthesis` (бесплатно) |
+| Распознавание речи (STT) | OpenRouter → `openai/whisper-large-v3-turbo` (провайдеры по порядку: Groq, DeepInfra), `response_format=verbose_json`, `timestamp_granularities=["word","segment"]` |
+| LLM (оценка + Part 3) | OpenRouter → `deepseek/deepseek-v4.1-flash` (DeepSeek Flash) |
+| Озвучка экзаменатора | Заранее озвученные mp3 (OpenRouter → `microsoft/mai-voice-2.1`, Harry / Emily); фолбэк `speechSynthesis` |
 | Произношение | MVP: оценка по уверенности Whisper (avg logprob / no_speech_prob слов и сегментов). Позже — Azure Pronunciation Assessment |
 
 **Правило:** все провайдеры (STT, LLM, TTS) — за интерфейсами в `server/src/providers/`. Смена модели = правка конфига, а не кода.
 
-Ключи только в `server/.env`: `GROQ_API_KEY`, `DEEPSEEK_API_KEY`, `MONGODB_URI`, `LLM_MODEL=deepseek-flash`, `STT_MODEL=whisper-large-v3-turbo`, `MAX_TESTS_PER_DAY=5`.
+STT, LLM и TTS — через OpenRouter, один ключ. Ключи только в `server/.env`: `OPENROUTER_API_KEY`, `MONGODB_URI`, `STT_MODEL=openai/whisper-large-v3-turbo`, `STT_PROVIDERS=groq,deepinfra`, `STT_PRICE_PER_SEC=0.000011`, `LLM_MODEL=deepseek/deepseek-v4.1-flash`, `MAX_TESTS_PER_DAY=5`.
 
 ## Структура репозитория
 
@@ -149,25 +149,26 @@ ROADMAP.md
 - **Готово, когда:** экзаменатор звучит как человек, и у каждой реплики есть аудио (тест manifest).
 
 ### Этап 4 — Сервер и распознавание
-- [ ] Mongoose-модели: `TestSession`, `Answer`, `UsageLog`
-- [ ] `POST /api/tests` (создать сессию, проверить лимит), `POST /api/tests/:id/answers` (multer, аудио + метаданные вопроса)
-- [ ] Провайдер `stt/groq.ts`: verbose_json, таймстемпы слов, `prompt` с филлерами («Um, uh, er, well, I mean…»), чтобы они не вырезались
-- [ ] Клиент отправляет каждый ответ сразу после записи; очередь с повтором при ошибке сети
-- [ ] Хранить транскрипт, слова с таймингами, logprob; аудио — на диске/облаке (в MVP можно локально)
+- [x] Mongoose-модели: `TestSession`, `Answer`, `UsageLog`
+- [x] `POST /api/tests` (создать сессию, проверить лимит), `POST /api/tests/:id/answers` (multer, аудио + метаданные вопроса)
+- [x] Провайдер `stt/openrouter.ts` (Whisper turbo, Groq → DeepInfra): verbose_json, таймстемпы слов, `prompt` с филлерами («Um, uh, er, well, I mean…»), чтобы они не вырезались
+- [x] Клиент отправляет каждый ответ сразу после записи; очередь с повтором при ошибке сети
+- [x] Хранить транскрипт, слова с таймингами, logprob; аудио — на диске/облаке (в MVP можно локально)
+- Замер: `no_speech_prob` у Groq turbo всегда 0 (тишину ловим по фразам), `avg_logprob` один на окно ~30 с, а не на слово — учесть в `pronunciation.ts` (Этап 5)
 - **Готово, когда:** после теста в БД лежат транскрипты всех ответов.
 
 ### Этап 5 — Оценка
 - [ ] `scoring/metrics.ts`: WPM (без филлеров), паузы > 2 с, филлеры, самоисправления, средняя длина ответа по частям
 - [ ] `scoring/pronunciation.ts`: оценка 0–9 по уверенности распознавания (средний logprob, доля «неуверенных» слов) + пометка «approximate»
 - [ ] `scoring/prompt.ts`: системный промпт с официальными Speaking band descriptors (вставить текст), транскрипты, метрики → JSON-схема (FC, LR, GRA: целые баллы + доказательства-цитаты; по каждому ответу: ошибки с типом и исправлением, feedback, better version)
-- [ ] Провайдер `llm/deepseek.ts`: temperature 0, `response_format: json_object`, валидация zod, 1 повтор при невалидном JSON; дескрипторы в начале промпта (кеш DeepSeek)
+- [ ] Провайдер `llm/openrouter.ts` (DeepSeek Flash): temperature 0, `response_format: json_object`, валидация zod, 1 повтор при невалидном JSON; дескрипторы в начале промпта (кеш DeepSeek)
 - [ ] `rounding.ts`: итог вниз до 0.5; юнит-тесты
 - [ ] `POST /api/tests/:id/score` → результат в БД; экран Results на реальных данных, подсветка ошибок в транскрипте
 - [ ] Лог стоимости теста
 - **Готово, когда:** после Part 3 через ≤ 30 с появляется полный разбор.
 
 ### Этап 6 — Живой Part 3
-- [ ] `POST /api/tests/:id/followup`: вопрос + транскрипт → `{action: "followup"|"next", followup}` (DeepSeek, коротко)
+- [ ] `POST /api/tests/:id/followup`: вопрос + транскрипт → `{action: "followup"|"next", followupId}` — LLM не пишет уточнение сама, а выбирает id из `client/src/engine/followups.ts` (они уже озвучены)
 - [ ] Максимум 1 уточнение на вопрос; не после 4:30
 - [ ] Пока ждём ответ — экзаменатор говорит «Okay.» / «Right.» / «I see.»; таймаут 4 с → следующий вопрос из банка
 - **Готово, когда:** Part 3 ощущается как разговор, задержка не заметна.

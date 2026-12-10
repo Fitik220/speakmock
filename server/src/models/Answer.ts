@@ -1,0 +1,41 @@
+import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
+
+export const STT_STATUSES = ['pending', 'processing', 'done', 'failed', 'empty'] as const;
+export type SttStatus = (typeof STT_STATUSES)[number];
+
+const wordSchema = new Schema({ word: String, start: Number, end: Number }, { _id: false });
+const segmentSchema = new Schema(
+  { text: String, start: Number, end: Number, avgLogprob: Number, noSpeechProb: Number },
+  { _id: false },
+);
+
+const answerSchema = new Schema(
+  {
+    /** Client-generated id; uploads are idempotent on it. */
+    answerId: { type: String, required: true, unique: true },
+    sessionId: { type: Schema.Types.ObjectId, ref: 'TestSession', required: true, index: true },
+    part: { type: String, enum: ['p1', 'p2', 'p3'], required: true },
+    questionId: { type: String, required: true },
+    questionText: { type: String, default: '' },
+    audioPath: { type: String, default: '' },
+    mimeType: { type: String, default: '' },
+    durationMs: { type: Number, default: 0 },
+    endedBy: { type: String, enum: ['user', 'silence', 'timeLimit'], default: 'user' },
+    repeatsUsed: { type: Number, default: 0 },
+    noResponse: { type: Boolean, default: false },
+    stt: {
+      status: { type: String, enum: STT_STATUSES, default: 'pending', index: true },
+      text: { type: String, default: '' },
+      provider: { type: String, default: '' },
+      words: { type: [wordSchema], default: [] },
+      segments: { type: [segmentSchema], default: [] },
+      error: { type: String, default: '' },
+      attempts: { type: Number, default: 0 },
+    },
+    createdAt: { type: Date, default: () => new Date() },
+  },
+  { versionKey: false },
+);
+
+export type AnswerDoc = InferSchemaType<typeof answerSchema> & { _id: Types.ObjectId };
+export const Answer = model('Answer', answerSchema);

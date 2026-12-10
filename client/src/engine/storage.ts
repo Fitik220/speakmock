@@ -4,6 +4,8 @@ import { createStore, del, delMany, get, keys, set } from 'idb-keyval';
 import type { EngineState } from './machine';
 
 const store = createStore('speakmock', 'kv');
+/** Shared with the upload queue (uploads.ts). */
+export const idbStore = store;
 
 const CURRENT = 'session:current';
 const LAST = 'session:last';
@@ -78,8 +80,13 @@ export function loadBlob(key: string): Promise<Blob | undefined> {
   return safe(get<Blob>(key, store), undefined);
 }
 
+/** Recordings, upload jobs and the server-id record of a session. */
 async function deleteBlobsOf(sessionId: string): Promise<void> {
   const all = await safe(keys<string>(store), [] as string[]);
-  const mine = all.filter((k) => typeof k === 'string' && k.startsWith(blobKey(`${sessionId}-`)));
+  const prefixes = [blobKey(`${sessionId}-`), `upload:${sessionId}-`];
+  const mine = all.filter(
+    (k) =>
+      typeof k === 'string' && (prefixes.some((p) => k.startsWith(p)) || k === `srv:${sessionId}`),
+  );
   if (mine.length) await safe(delMany(mine, store), undefined);
 }

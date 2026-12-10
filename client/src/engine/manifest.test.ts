@@ -22,7 +22,10 @@ describe('examiner audio manifest', () => {
       const missing = lines.filter((l) => !have[l.id]).map((l) => l.id);
       const stale = lines.filter((l) => have[l.id] && have[l.id].hash !== textHash(l.text));
       expect(missing, 'lines without audio').toEqual([]);
-      expect(stale.map((l) => l.id), 'audio rendered for an older text').toEqual([]);
+      expect(
+        stale.map((l) => l.id),
+        'audio rendered for an older text',
+      ).toEqual([]);
       for (const l of lines) {
         const file = join(AUDIO, have[l.id].file);
         expect(existsSync(file), file).toBe(true);

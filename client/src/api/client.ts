@@ -1,0 +1,127 @@
+// Server API. The anonymous user is a UUID kept in localStorage and sent as
+// X-User-Id with every request.
+import type { TestMode } from '@shared/index';
+
+const USER_KEY = 'speakmock:userId';
+
+function makeUuid(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  // Older Safari: RFC 4122 v4 from getRandomValues.
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+export function userId(): string {
+  try {
+    let id = localStorage.getItem(USER_KEY);
+    if (!id) {
+      id = makeUuid();
+      localStorage.setItem(USER_KEY, id);
+    }
+    return id;
+  } catch {
+    return (memoryId ??= makeUuid()); // storage disabled: one id per page load
+  }
+}
+let memoryId: string | undefined;
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    /** HTTP status; 0 = network error / server unreachable. */
+    readonly status: number,
+  ) {
+    super(message);
+  }
+  /** Worth trying again later. */
+  get retryable(): boolean {
+    return this.status === 0 || this.status === 408 || this.status === 429 || this.status >= 500;
+  }
+}
+
+async function call<T>(path: string, init: RequestInit = {}, timeoutMs = 60_000): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, {
+      ...init,
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { 'X-User-Id': userId(), ...(init.headers ?? {}) },
+    });
+  } catch {
+    throw new ApiError("Can't reach the server. Check your connection.", 0);
+  }
+  const body = (await res.json().catch(() => null)) as (T & { error?: string }) | null;
+  if (!res.ok) {
+    throw new ApiError(body?.error ?? `Server error (${res.status}).`, res.status);
+  }
+  return body as T;
+}
+
+const json = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+export interface CreateTestBody {
+  clientSessionId: string;
+  mode: TestMode;
+  practiceMode: boolean;
+  part2CardId: string;
+  voice: string;
+}
+
+export type SttStatus = 'pending' | 'processing' | 'done' | 'failed' | 'empty';
+
+export interface ServerAnswer {
+  answerId: string;
+  noResponse: boolean;
+  stt: {
+    status: SttStatus;
+    text: string;
+    words: { word: string; start: number; end: number }[];
+    error: string;
+  };
+}
+
+export interface ServerTest {
+  session: { id: string; status: string };
+  answers: ServerAnswer[];
+}
+
+export interface AnswerMeta {
+  answerId: string;
+  part: string;
+  questionId: string;
+  questionText: string;
+  durationMs: number;
+  endedBy: string;
+  repeatsUsed: number;
+  noResponse: boolean;
+}
+
+export const api = {
+  createTest: (body: CreateTestBody) => call<{ id: string }>('/tests', json(body), 8_000),
+
+  uploadAnswer(testId: string, meta: AnswerMeta, audio: Blob | null, mimeType: string) {
+    const fd = new FormData();
+    fd.append('meta', JSON.stringify(meta));
+    if (audio) {
+      const ext = mimeType.includes('mp4') ? 'mp4' : mimeType.includes('ogg') ? 'ogg' : 'webm';
+      // The Blob's own type can be empty in some browsers — label it explicitly.
+      fd.append('audio', new Blob([audio], { type: mimeType }), `${meta.answerId}.${ext}`);
+    }
+    return call<{ answer: ServerAnswer }>(`/tests/${testId}/answers`, { method: 'POST', body: fd });
+  },
+
+  finish: (testId: string) =>
+    call<{ status: string }>(`/tests/${testId}/finish`, { method: 'POST' }),
+
+  getTest: (testId: string) => call<ServerTest>(`/tests/${testId}`),
+
+  retryStt: (testId: string, answerId: string) =>
+    call<{ ok: true }>(`/tests/${testId}/answers/${answerId}/retry`, { method: 'POST' }),
+};

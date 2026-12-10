@@ -12,6 +12,14 @@ import { createDriver, type Driver, type DriverEvent, type EngineEffects } from 
 import { createSession, rewind, type EngineState } from './machine';
 import { buildPlan } from './plan';
 import { examiner } from './examiner';
+import { api, ApiError, type CreateTestBody } from '../api/client';
+import {
+  enqueueAnswer,
+  enqueueFinish,
+  initUploads,
+  onServerSession,
+  registerSession,
+} from './uploads';
 import {
   discardCurrent,
   loadCurrent,
@@ -124,12 +132,53 @@ const effects: EngineEffects = {
   resumeRecording: () => void active?.rec.then((r) => r?.resume()),
 
   persist(state) {
+    queueUploads(state);
     if (state.stage === 'finished') {
       void saveFinished(state);
       setStore({ last: state });
     } else void saveCurrent(state);
   },
 };
+
+// ── uploads ─────────────────────────────────────────────────────────────
+const queued = new Set<string>();
+let finishedQueued: string | null = null;
+
+/** Send every complete answer (audio saved, or "no answer") and, at the end, finish. */
+function queueUploads(state: EngineState) {
+  for (const a of state.answers) {
+    if (queued.has(a.id) || !(a.noResponse || a.durationMs > 0)) continue;
+    queued.add(a.id);
+    void enqueueAnswer(a);
+  }
+  if (state.stage === 'finished' && finishedQueued !== state.sessionId) {
+    finishedQueued = state.sessionId;
+    void enqueueFinish(state.sessionId);
+  }
+}
+
+function createBody(state: Pick<EngineState, 'sessionId' | 'mode' | 'plan'>): CreateTestBody {
+  const st = useSettings.getState();
+  return {
+    clientSessionId: state.sessionId,
+    mode: state.mode,
+    practiceMode: st.showQuestionText,
+    part2CardId: state.plan.card.id,
+    voice: st.examinerVoice,
+  };
+}
+
+// A session started offline got its server id later.
+onServerSession((clientSessionId, id) => {
+  if (driver?.getState().sessionId === clientSessionId)
+    driver.dispatch({ type: 'SERVER_SESSION', id });
+  const last = useSession.getState().last;
+  if (last?.sessionId === clientSessionId) {
+    const next = { ...last, serverSessionId: id };
+    setStore({ last: next });
+    void saveFinished(next);
+  }
+});
 
 // ── lifecycle ───────────────────────────────────────────────────────────
 function run(state: EngineState) {
@@ -151,6 +200,7 @@ export function hydrateSession(): Promise<void> {
     const fresh = current && Date.now() - current.savedAt < RESUME_MAX_AGE_MS ? current : null;
     if (current && !fresh) void discardCurrent();
     setStore({ hydrated: true, saved: fresh, last: last?.state ?? null });
+    void initUploads();
   })();
   return hydrating;
 }
@@ -160,12 +210,29 @@ export interface StartOptions {
   cardId: string;
 }
 
-export function startTest({ mode, cardId }: StartOptions): EngineState {
+/**
+ * Creates the session on the server first: a daily-limit refusal (429) is
+ * thrown before the test starts. If the server can't be reached the test
+ * starts anyway — the upload queue creates the session later.
+ */
+export async function startTest({ mode, cardId }: StartOptions): Promise<EngineState> {
+  const sessionId = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+  const plan = buildPlan(cardId);
+  const body = createBody({ sessionId, mode, plan });
+  let serverSessionId: string | null = null;
+  try {
+    serverSessionId = (await api.createTest(body)).id;
+  } catch (e) {
+    if (!(e instanceof ApiError) || !e.retryable || e.status === 429) throw e;
+  }
+  await registerSession(sessionId, body, serverSessionId);
+
   if (useSession.getState().saved) void discardCurrent();
   const state = createSession({
-    sessionId: `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    sessionId,
+    serverSessionId,
     mode,
-    plan: buildPlan(cardId),
+    plan,
     autoStart: useSettings.getState().autoStartAnswer,
     createdAt: Date.now(),
   });
@@ -177,7 +244,12 @@ export function startTest({ mode, cardId }: StartOptions): EngineState {
 export function resumeSaved(): EngineState | null {
   const saved = useSession.getState().saved;
   if (!saved) return null;
-  const state = { ...rewind(saved.state), autoStart: useSettings.getState().autoStartAnswer };
+  const state = {
+    ...rewind(saved.state),
+    serverSessionId: saved.state.serverSessionId ?? null,
+    autoStart: useSettings.getState().autoStartAnswer,
+  };
+  void registerSession(state.sessionId, createBody(state), state.serverSessionId);
   run(state);
   return state;
 }
