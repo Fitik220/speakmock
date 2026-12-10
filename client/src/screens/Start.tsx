@@ -68,9 +68,9 @@ function useIdleMicCheck() {
 }
 
 const PARTS = [
-  { title: 'Part 1 · Interview', desc: '4–5 min of short questions about you' },
+  { title: 'Part 1 · Interview', desc: '2–3 min, 6 short questions about you' },
   { title: 'Part 2 · Long turn', desc: '1 min to prepare, up to 2 min to talk' },
-  { title: 'Part 3 · Discussion', desc: '4–5 min of deeper, abstract questions' },
+  { title: 'Part 3 · Discussion', desc: '3–5 min, 5 deeper, abstract questions' },
 ];
 
 export default function Start() {
@@ -189,8 +189,8 @@ export default function Start() {
             <span className="eyebrow">Mock test</span>
             <h1 className={s.h1}>Speaking Mock Test</h1>
             <p className={s.lead}>
-              Three parts, 11–14 minutes, timed exactly like the real exam. The examiner's voice
-              asks every question — answer out loud.
+              Three parts, about 10 minutes — a little shorter than the real exam. The examiner's
+              voice asks every question — answer out loud.
             </p>
           </div>
 
@@ -378,7 +378,7 @@ export default function Start() {
               </>
             )}
           </Button>
-          <span className={s.footnote}>Takes about 14 minutes · find a quiet place</span>
+          <span className={s.footnote}>Takes about 10 minutes · find a quiet place</span>
         </aside>
       </main>
     </div>

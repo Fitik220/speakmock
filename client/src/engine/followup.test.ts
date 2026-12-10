@@ -20,7 +20,8 @@ function sim(mode: TestMode) {
   let s = createSession({
     sessionId: 's1',
     mode,
-    plan: buildPlan('place-liked', () => 0),
+    // Every topic, so that setQuestion can reach any question.
+    plan: { ...buildPlan('place-liked', () => 0), topics: bank.part1Topics },
     autoStart: false,
     createdAt: 0,
   });

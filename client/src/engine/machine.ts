@@ -42,7 +42,8 @@ export const TIMING = {
   /** Part 3 without the server: a follow-up after an answer shorter than this. */
   P3_SHORT_ANSWER_MS: 15_000,
   /** Nominal part length shown in the header ("/ ~5:00"). */
-  PART_NOMINAL_MS: 300_000,
+  P1_NOMINAL_MS: 180_000,
+  P3_NOMINAL_MS: 300_000,
 } as const;
 
 export type Stage =

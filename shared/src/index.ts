@@ -151,7 +151,7 @@ export interface TestScore {
   reason?: 'speech' | 'answers' | 'technical' | '';
   /** For "insufficient": seconds of speech this mode needs. */
   minSpeechSec?: number | null;
-  /** Mean of the four criteria, rounded down to 0.5. */
+  /** Mean of the four criteria, to the nearest 0.5 (.25 and .75 go up). */
   overall: number | null;
   criteria: Record<'FC' | 'LR' | 'GRA' | 'PR', CriterionScore> | null;
   metrics: TestMetrics | null;

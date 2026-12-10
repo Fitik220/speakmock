@@ -51,10 +51,11 @@ const answer = (script: string, over: Partial<AnswerInput> = {}): AnswerInput =>
 };
 
 describe('rounding', () => {
-  it('rounds the mean down to 0.5', () => {
-    expect(overallBand([6, 6, 6, 7])).toBe(6); // 6.25
+  it('rounds the mean to 0.5, quarters up', () => {
+    expect(overallBand([6, 6, 6, 7])).toBe(6.5); // 6.25
     expect(overallBand([6, 6, 7, 7])).toBe(6.5); // 6.5
-    expect(overallBand([6, 7, 7, 7])).toBe(6.5); // 6.75
+    expect(overallBand([6, 7, 7, 7])).toBe(7); // 6.75
+    expect(overallBand([5, 6, 6, 6])).toBe(6); // 5.75
     expect(overallBand([7, 7, 7, 7])).toBe(7);
   });
   it('takes the median of three', () => expect(median([7, 4, 6])).toBe(6));
@@ -361,7 +362,7 @@ describe('scoreTest', () => {
       expect(await status(need - 1, mode)).toMatchObject({ reason: 'speech', minSpeechSec: need });
       expect(await status(need, mode)).toMatchObject({ status: 'done' });
     }
-    expect(MIN_SPEECH_SEC).toEqual({ full: 90, p1: 60, p2: 45, p3: 60 });
+    expect(MIN_SPEECH_SEC).toEqual({ full: 90, p1: 40, p2: 45, p3: 60 });
   });
 
   it('keeps upgrades apart from mistakes', () => {

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TestMode } from '@shared/index';
 import { createDriver, type Driver, type EngineEffects } from './driver';
 import { createSession, reduce, rewind, TIMING, type EngineState, type Stage } from './machine';
-import { bank, buildPlan, RANDOM_CARD } from './plan';
+import { bank, buildPlan, RANDOM_CARD, type TestPlan } from './plan';
 import { MAX_LINE_CHARS, SCRIPT, type Line } from './script';
 import { allLines } from './lines';
 
@@ -16,7 +16,7 @@ const T = (...xs: (string | Line | readonly Line[])[]) => L(...xs).map((l) => l.
 const SPEECH_MS = 1000; // fake examiner: every line takes 1 s
 const S = 1000;
 
-/** Deterministic plan: topics in bank order, first card. */
+/** Deterministic plan: first topic, given card. */
 const plan = (cardId = 'place-liked') => buildPlan(cardId, () => 0);
 
 function fakeEffects(opts: { speechFails?: boolean } = {}) {
@@ -48,13 +48,13 @@ function fakeEffects(opts: { speechFails?: boolean } = {}) {
 
 function start(
   mode: TestMode,
-  o: { autoStart?: boolean; speechFails?: boolean; speed?: number } = {},
+  o: { autoStart?: boolean; speechFails?: boolean; speed?: number; plan?: TestPlan } = {},
 ) {
   const f = fakeEffects(o);
   const s0 = createSession({
     sessionId: 's1',
     mode,
-    plan: plan(),
+    plan: o.plan ?? plan(),
     autoStart: o.autoStart ?? false,
     createdAt: 0,
   });
@@ -117,6 +117,27 @@ describe('question bank & script', () => {
   });
 });
 
+describe('plan', () => {
+  it('has 6 questions in Part 1 and 5 in Part 3, in bank order, for every card', () => {
+    for (const card of bank.cueCards) {
+      for (let i = 0; i < 20; i++) {
+        const p = buildPlan(card.id);
+        expect(p.intro.length + p.topics.flatMap((t) => t.questions).length).toBe(6);
+        expect(p.card.part3.map((x) => x.questions.length)).toEqual([3, 2]);
+        const pairs = [
+          ...p.topics.map((t) => [t, bank.part1Topics.find((x) => x.id === t.id)!]),
+          ...p.card.part3.map((x, n) => [x, card.part3[n]]),
+        ];
+        for (const [picked, full] of pairs) {
+          const at = picked.questions.map((q) => full.questions.findIndex((x) => x.id === q.id));
+          expect(at[0]).toBe(0);
+          expect(at).toEqual([...new Set(at)].sort((a, b) => a - b));
+        }
+      }
+    }
+  });
+});
+
 describe('full test', () => {
   it('runs every stage in order and records every answer', async () => {
     const { d, log } = start('full');
@@ -154,7 +175,8 @@ describe('full test', () => {
       'card:place-liked',
       s.plan.roundOff.id,
     ]);
-    expect(s.answers.filter((a) => a.part === 'p3').length).toBeGreaterThanOrEqual(6);
+    expect(s.answers.filter((a) => a.part === 'p1' && !a.parentQuestionId)).toHaveLength(6);
+    expect(s.answers.filter((a) => a.part === 'p3' && !a.parentQuestionId)).toHaveLength(5);
     expect(log.filter((l) => l.startsWith('start')).length).toBe(s.answers.length);
     d.dispose();
   });
@@ -245,7 +267,8 @@ describe('Part 1', () => {
   });
 
   it('takes new topics only before 4:30, then ends the part', async () => {
-    const { d } = start('p1');
+    // More topics than a real plan has: the time limit must still hold.
+    const { d } = start('p1', { plan: { ...plan(), topics: bank.part1Topics } });
     const topicStarts: number[] = [];
     d.subscribe((s, p) => {
       if (s.block !== p.block && s.stage === 'p1') topicStarts.push(s.clock - s.partStartedAt);

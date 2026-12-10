@@ -27,7 +27,7 @@ import { median, overallBand } from './rounding.js';
 
 export type TestMode = 'full' | PartId;
 /** Seconds of speech needed for a fair band. */
-export const MIN_SPEECH_SEC: Record<TestMode, number> = { full: 90, p1: 60, p2: 45, p3: 60 };
+export const MIN_SPEECH_SEC: Record<TestMode, number> = { full: 90, p1: 40, p2: 45, p3: 60 };
 export const MIN_ANSWERED_SHARE = 0.4;
 
 export interface ScoreAnswer extends AnswerInput {

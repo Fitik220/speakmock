@@ -122,7 +122,7 @@ function Scores({ score, testMs, mode }: { score: TestScore; testMs: number; mod
               ))}
             </div>
             <span className={s.overallNote}>
-              Average of the four criteria, rounded down to the nearest 0.5. An AI estimate — not an
+              Average of the four criteria, rounded up to the nearest 0.5. An AI estimate — not an
               official IELTS score.
             </span>
           </div>

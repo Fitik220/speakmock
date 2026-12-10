@@ -7,6 +7,7 @@ import type { AudioStorage } from '../storage/audio.js';
 import type { SttQueue } from '../stt/queue.js';
 import type { FollowupDecider } from '../followup/decide.js';
 import { ScoreResult } from '../models/ScoreResult.js';
+import { overallBand } from '../scoring/rounding.js';
 import { inputKey, MAX_RUNS, type Scorer } from '../scoring/runner.js';
 
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
@@ -128,7 +129,8 @@ async function publicScore(
     status: r.status,
     reason: r.reason,
     minSpeechSec: r.minSpeechSec,
-    overall: r.overall,
+    // From the criteria, so results scored before the rounding changed agree too.
+    overall: r.criteria ? overallBand(Object.values(r.criteria).map((c) => c.band)) : r.overall,
     criteria: r.criteria,
     metrics: r.metrics,
     reviews: r.reviews,

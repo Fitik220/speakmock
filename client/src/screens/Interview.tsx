@@ -11,22 +11,21 @@ import { NoInputWarning } from '../components/NoInputWarning';
 import { Button } from '../components/Button';
 import { WAVE_INTERVIEW } from '../data/waves';
 import { formatTime } from '../engine/format';
+import { P1_QUESTIONS } from '../engine/plan';
 import { test, useSession } from '../engine/session';
 import {
   answerElapsedMs,
   canRepeat,
   examinerSpeaking,
   examinerText,
-  PART_NOMINAL_MS,
   partElapsedMs,
+  partNominalMs,
 } from '../engine/selectors';
 import { useTestHotkeys } from '../engine/useTestHotkeys';
 import { useSettings } from '../store/settings';
 import s from './Interview.module.css';
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
-/** Part 1 usually fits the introduction + two topics. */
-const P1_EXPECTED_QUESTIONS = 11;
 
 export function InterviewScreen({ part }: { part: 1 | 2 | 3 }) {
   const state = useSession((st) => st.state)!;
@@ -97,12 +96,12 @@ export function InterviewScreen({ part }: { part: 1 | 2 | 3 }) {
           ? 'Test complete'
           : '';
 
-  const p1Total = Math.max(P1_EXPECTED_QUESTIONS, state.askedInPart);
+  const p1Total = Math.max(P1_QUESTIONS, state.askedInPart);
   const timer =
     part === 2 ? undefined : (
       <TimerPill
         elapsed={formatTime(partElapsedMs(state) / 1000)}
-        total={formatTime(PART_NOMINAL_MS / 1000)}
+        total={formatTime(partNominalMs(state) / 1000)}
       />
     );
 
@@ -173,7 +172,7 @@ export function InterviewScreen({ part }: { part: 1 | 2 | 3 }) {
         {part === 1 ? (
           <div className={s.progress}>
             <ProgressDots total={q?.blockSize ?? 3} done={q?.index ?? 0} />
-            Part 1 · question {Math.max(1, state.askedInPart)} of ~{p1Total}
+            Part 1 · question {Math.max(1, state.askedInPart)} of {p1Total}
           </div>
         ) : (
           <span className={s.sub}>
