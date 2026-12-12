@@ -305,6 +305,7 @@ function ResultsView({
   const [deleting, setDeleting] = useState(false);
   const server = useServerTest(serverId, answers);
   const score = server.phase.kind === 'done' ? server.phase.score : null;
+  const feedback = server.feedback;
   const shortLongTurn = !!score?.metrics?.summary.part2Monologue?.short;
 
   const retake = () => {
@@ -388,7 +389,7 @@ function ResultsView({
             <h2 className={s.h2}>Your answers</h2>
             <Tabs tabs={TABS} value={tab} onChange={setTab} idPrefix="answers" />
           </div>
-          {score && (
+          {feedback && (
             <div className={s.legend}>
               {LEGEND.map(([label, color]) => (
                 <span key={label}>
@@ -401,7 +402,7 @@ function ResultsView({
           {shownParts.map((part) => (
             <Fragment key={part}>
               {printing && <h3 className={s.printPart}>{PART_NAME[part]}</h3>}
-              {score?.failedReviews.includes(part) && (
+              {feedback?.failedReviews.includes(part) && (
                 <p className={s.empty}>
                   Feedback for {PART_NAME[part]} couldn’t be prepared. Your bands are not affected.
                 </p>
@@ -423,7 +424,7 @@ function ResultsView({
                         void api.retryStt(serverId, a.id).then(server.refresh, server.refresh);
                       });
                       const text = !status && sa?.stt.status === 'done' ? sa.stt.text : '';
-                      const review = score?.reviews.find((x) => x.answerId === a.id);
+                      const review = feedback?.reviews.find((x) => x.answerId === a.id);
                       return (
                         <AnswerCard
                           key={a.id}

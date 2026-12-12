@@ -107,8 +107,10 @@ async function publicScore(
 ) {
   if (session.status !== 'finished') return null;
   const r = await ScoreResult.findOne({ sessionId: session._id }).lean();
-  if (!r || r.status === 'pending' || r.inputKey !== inputKey(answers)) {
-    return { status: 'pending' as const };
+  if (!r || r.inputKey !== inputKey(answers)) return { status: 'pending' as const };
+  if (r.status === 'pending') {
+    // The feedback can be ready before the bands.
+    return { status: 'pending' as const, reviews: r.reviews, failedReviews: r.failedReviews };
   }
   return {
     status: r.status,

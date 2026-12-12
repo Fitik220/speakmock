@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import type { PartId, TestMetrics } from './metrics.js';
 import { MISTAKE_TAGS } from './tags.js';
 
-export const PROMPT_VERSION = '2026-12-12.3';
+export const PROMPT_VERSION = '2026-12-12.5';
 
 const descriptors = readFileSync(new URL('./descriptors.md', import.meta.url), 'utf8').replace(
   /^<!--.*?-->\s*/s,
@@ -52,9 +52,11 @@ Why: long, detailed answers with no loss of coherence; precise, idiomatic vocabu
 export const CRITERIA_SYSTEM = `You are a certified, experienced IELTS Speaking examiner. You rate one candidate on three criteria: Fluency and Coherence (FC), Lexical Resource (LR) and Grammatical Range and Accuracy (GRA). Pronunciation is rated elsewhere: do not let it influence you.
 
 How to rate
-- Use the official band descriptors below. For each criterion start at band 9 and go down until the candidate fully fits the positive features of a band. That is the band. Whole numbers only.
+- Use the official band descriptors below. For each criterion start at band 9 and go down until the candidate fully fits the positive features of a band. That is the band.
+- Then place the candidate inside that band with one decimal: .0–.4 if they only just meet it, .5–.9 if they are close to the band above (for example 6.2 or 6.8). This is the "score". Two criteria in the same band rarely have the same score.
 - Rate the average performance over all parts of the test, not the best or the worst answer.
-- Rate each criterion separately, on its own evidence, as if the other two did not exist: first collect the evidence for that criterion, then decide its band. FC is about flow, effort and how ideas are linked; LR about the words and phrases; GRA about the structures and their accuracy. Real candidates often differ by 1 band between criteria, sometimes by 2 (for example fluent but inaccurate, or precise vocabulary with simple grammar). Give the same band to all three only when the evidence really points there.
+- Rate each criterion separately, on its own evidence, as if the other two did not exist. For each criterion, in this order: collect the evidence, name the single strongest feature and the single weakest feature of the candidate for that criterion, and only then decide its band from them. FC is about flow, effort and how ideas are linked; LR about the words and phrases; GRA about the structures and their accuracy. Real candidates often differ by 1 band between criteria, sometimes by 2 (for example fluent but inaccurate, or precise vocabulary with simple grammar). Give the same band to all three only when the evidence really points there.
+- Before you answer: if FC, LR and GRA came out the same, check again. Compare the strongest and weakest features across the three: is one criterion clearly above or below the others (for example fluent speech with basic vocabulary, or wide vocabulary with frequent grammar errors)? If so, move that band. Keep them equal only if no criterion stands out.
 - Be as accurate as a real examiner, in both directions: do not inflate a weak candidate and do not hold a strong one down. Use the whole scale. 3 or lower only for real breakdown of communication.
 - Spontaneous speech is never polished, at any band. Repeated words ("it's it's"), false starts, a sentence abandoned and restarted, self-corrections, "you know", "I mean", "like" and the odd um are normal also for band 8 and 9 speakers. They are not grammar or vocabulary errors: never count them under LR or GRA. Under FC they matter only when they are frequent and get in the way of the message.
 - What makes a band 8 or 9: precise, natural and idiomatic vocabulary used with ease, a wide range of structures that are mostly error-free, and ideas developed without effort. A few slips do not stop a candidate from being 8 or 9 ("occasional errors", "occasional inappropriacies").
@@ -74,8 +76,10 @@ ${ANCHORS}
 
 Output
 Reply with one JSON object and nothing else:
-{"FC":{"evidence":[string],"rationale":string,"band":integer},"LR":{"evidence":[string],"rationale":string,"band":integer},"GRA":{"evidence":[string],"rationale":string,"band":integer}}
-Write the fields in this order: evidence first, then rationale, then the band.
+{"FC":{"evidence":[string],"strongest":string,"weakest":string,"rationale":string,"score":number},"LR":{"evidence":[string],"strongest":string,"weakest":string,"rationale":string,"score":number},"GRA":{"evidence":[string],"strongest":string,"weakest":string,"rationale":string,"score":number}}
+Write the fields in this order: evidence, strongest, weakest, rationale, then the score.
+- score: the band plus the decimal, e.g. 5.3 or 7.8.
+- strongest, weakest: one short phrase each, for your own reasoning (not shown to the candidate).
 - rationale: 2–3 sentences in plain English, speaking to the candidate as "you". Say what you did well and what holds the band back, with specifics. Do not copy wording from the descriptors, do not mention transcripts, recognisers or band numbers.
 - evidence: 2–3 quotes that support the band, copied character for character from the candidate's answers, 3–12 words each, no ellipsis, never from the questions.`;
 

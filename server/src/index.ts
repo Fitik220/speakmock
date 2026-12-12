@@ -24,6 +24,8 @@ const scorer = createScorer({
   llm,
   model: config.llmModel,
   fallbackModel: config.llmFallbackModel,
+  feedback: { llm: fastLlm, model: config.feedbackModel },
+  reasoning: config.llmReasoning,
 });
 const sttVia = (providers: string[]) =>
   createOpenRouterStt({ apiKey: config.openrouterKey, model: config.sttModel, providers });

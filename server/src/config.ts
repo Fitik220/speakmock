@@ -27,8 +27,12 @@ export const config = {
   /** Scoring (bands and feedback). Chosen by calibration round 2. */
   llmModel: str(process.env.LLM_MODEL, 'deepseek/deepseek-v4-pro'),
   llmFallbackModel: str(process.env.LLM_FALLBACK_MODEL, 'deepseek/deepseek-v4-flash'),
+  /** Feedback on each answer (mistakes, Band 7+ version): fast, runs alongside the bands. */
+  feedbackModel: str(process.env.SCORING_FEEDBACK_MODEL, 'deepseek/deepseek-v4.1-flash'),
   /** Preferred order: a steady provider keeps the prompt cache and the bands stable. */
-  llmProviders: list(process.env.LLM_PROVIDERS, 'baidu,streamlake,relace'),
+  llmProviders: list(process.env.LLM_PROVIDERS, 'deepinfra,relace'),
+  /** Thinking for the bands (call A): off | on | low | medium | high. */
+  llmReasoning: str(process.env.LLM_REASONING, 'off') as 'off' | 'on' | 'low' | 'medium' | 'high',
   /** A reasoning model on a long test can think for over a minute. */
   llmTimeoutMs: num(process.env.LLM_TIMEOUT_SEC, 180) * 1000,
   /** Part 3 follow-up choice: speed matters more than depth, the candidate is waiting. */

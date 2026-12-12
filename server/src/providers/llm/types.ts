@@ -6,6 +6,8 @@ export interface LlmRequest {
   maxTokens: number;
   /** Let the model think first: better judgement, slower. */
   reasoning: boolean;
+  /** How long to think, when reasoning. Default: the model's own. */
+  reasoningEffort?: 'low' | 'medium' | 'high';
   /** Default: the provider setting (60 s). */
   timeoutMs?: number;
 }

@@ -8,7 +8,11 @@
 //
 //   npm run calibrate -w server -- [--only a,b] [--label before] [--concurrency 3]
 //                                  [--model slug] [--providers a,b] [--timeout sec]
+//                                  [--feedback-model slug|same] [--reasoning off|on|low|medium|high]
 //                                  [--with-anchors]
+//
+// As in production: bands (call A) on --model, feedback (calls B) on
+// SCORING_FEEDBACK_MODEL with FOLLOWUP_PROVIDERS, both private-only (ZDR).
 //
 // Text-only answers get even word timings (wpm, default 140): the speed and
 // pause data the model sees are then made up, and Pronunciation simply follows
@@ -67,11 +71,22 @@ const withAnchors = process.argv.includes('--with-anchors');
 
 const timeoutMs = arg('timeout') ? Number(arg('timeout')) * 1000 : config.llmTimeoutMs;
 const base = createOpenRouterLlm({ apiKey: config.openrouterKey, providers, timeoutMs });
-/** Replies per model: shows when the fallback model stepped in. */
+const feedbackArg = arg('feedback-model') ?? config.feedbackModel;
+const reasoning = (arg('reasoning') ?? config.llmReasoning) as typeof config.llmReasoning;
+const fast = createOpenRouterLlm({
+  apiKey: config.openrouterKey,
+  providers: config.followupProviders,
+});
+const feedback = feedbackArg === 'same' ? undefined : { llm: fast, model: feedbackArg };
+/** Replies of call A per model: shows when the fallback model stepped in. */
 const replies = new Map<string, Record<string, number>>();
 const llmFor = (id: string): typeof base => ({
   complete: async (req) => {
+    const t = Date.now();
     const res = await base.complete(req);
+    console.log(
+      `  [${id}] ${req.model}: ${res.usage.tokensOut} tokens out, ${((Date.now() - t) / 1000).toFixed(1)} s`,
+    );
     const m = replies.get(id) ?? {};
     m[req.model] = (m[req.model] ?? 0) + 1;
     replies.set(id, m);
@@ -168,6 +183,8 @@ async function runCase(id: string): Promise<Row> {
       await inputOf(dir, c),
       {
         llm: llmFor(id),
+        feedback,
+        reasoning,
         model,
         fallbackModel: config.llmFallbackModel,
         onUsage: (u) => (costUsd += u.costUsd ?? 0),
@@ -240,6 +257,7 @@ function table(rows: Row[], s: ReturnType<typeof summary>): string {
     withAnchors
       ? 'Anchors included: they are also in the prompt.'
       : 'Holdout only (anchors left out).',
+    `Feedback (calls B): ${feedback?.model ?? model}. Reasoning of call A: ${reasoning}.`,
     '',
     '| case | mode | expected FC/LR/GRA/PR → overall | ours FC/LR/GRA/PR → overall | Δ overall |',
     '|---|---|---|---|---|',

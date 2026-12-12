@@ -39,7 +39,12 @@ function Progress({ phase }: { phase: Extract<ResultsPhase, { kind: 'progress' }
       label: `Transcribing answers ${phase.transcribed}/${phase.total}`,
       state: phase.analysing ? 'done' : 'active',
     },
-    { label: 'Analysing your speaking', state: phase.analysing ? 'active' : 'next' },
+    ...(phase.feedbackReady
+      ? [
+          { label: 'Feedback on your answers', state: 'done' },
+          { label: 'Rating the four criteria', state: 'active' },
+        ]
+      : [{ label: 'Analysing your speaking', state: phase.analysing ? 'active' : 'next' }]),
     { label: 'Your results', state: 'next' },
   ];
   return (
@@ -56,7 +61,9 @@ function Progress({ phase }: { phase: Extract<ResultsPhase, { kind: 'progress' }
         ))}
       </ol>
       <span className={s.progressNote}>
-        This usually takes under a minute. You can listen to your recordings below meanwhile.
+        {phase.feedbackReady
+          ? 'Your feedback is ready below. The bands take a little longer: they appear here by themselves.'
+          : 'This usually takes about a minute. You can listen to your recordings below meanwhile.'}
       </span>
     </section>
   );

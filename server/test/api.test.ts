@@ -88,9 +88,16 @@ let app: ReturnType<typeof createApp>;
 function build(
   maxTestsPerDay = 5,
   over: { unlimitedUserIds?: string[]; allowRescore?: boolean } = {},
+  feedbackModel?: string,
 ) {
   const storage = new LocalDiskStorage(dir);
-  scorer = createScorer({ llm, model: 'main', fallbackModel: 'backup', log: () => {} });
+  scorer = createScorer({
+    llm,
+    model: 'main',
+    fallbackModel: 'backup',
+    feedback: feedbackModel ? { model: feedbackModel } : undefined,
+    log: () => {},
+  });
   stt = createSttQueue({
     provider: provider as unknown as SttProvider,
     fallback: fallback as unknown as SttProvider,
@@ -528,6 +535,40 @@ describe('scoring', () => {
     await post(u, `${id}/finish`);
     await idle();
     expect(llm.complete).toHaveBeenCalledTimes(3); // not again
+  });
+
+  it('shows the feedback (fast model) before the bands (main model)', async () => {
+    build(5, {}, 'fast');
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    llm.complete.mockImplementation(async (req: LlmRequest) => {
+      if (req.system.includes('certified')) await gate;
+      return fakeLlm(req);
+    });
+    provider.transcribe.mockResolvedValue(long());
+    const u = user();
+    const id = (await createTest(u)).body.id as string;
+    await uploadAnswer(u, id, { answerId: `${id}-a1` });
+    await stt.onIdle();
+    await post(u, `${id}/finish`);
+    await vi.waitFor(async () => expect((await score(u, id)).reviews).toHaveLength(1));
+    const early = await score(u, id);
+    expect(early).toMatchObject({ status: 'pending', reviews: [{ answerId: `${id}-a1` }] });
+    expect(early.criteria).toBeUndefined();
+    release();
+    await idle();
+    expect(await score(u, id)).toMatchObject({ status: 'done', criteria: { FC: { band: 6 } } });
+    const models = llm.complete.mock.calls.map(([req]) => [
+      req.system.includes('certified'),
+      req.model,
+    ]);
+    expect(models).toEqual(
+      expect.arrayContaining([
+        [true, 'main'],
+        [false, 'fast'],
+      ]),
+    );
+    expect(models).not.toContainEqual([false, 'main']);
   });
 
   it('waits for transcription and scores when the last one settles', async () => {

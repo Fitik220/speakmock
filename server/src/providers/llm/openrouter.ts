@@ -20,6 +20,8 @@ export interface OpenRouterLlmOptions {
   /** Preferred providers, in order; others are used only if these are down. */
   providers: string[];
   timeoutMs?: number;
+  /** Only providers that keep no prompts and do not train on them (OpenRouter ZDR). Default true. */
+  privateOnly?: boolean;
   fetch?: typeof fetch;
 }
 
@@ -42,9 +44,17 @@ export function createOpenRouterLlm(opts: OpenRouterLlmOptions): LlmProvider {
             temperature: 0,
             max_tokens: req.maxTokens,
             response_format: { type: 'json_object' },
-            reasoning: { enabled: req.reasoning },
+            reasoning:
+              req.reasoning && req.reasoningEffort
+                ? { effort: req.reasoningEffort }
+                : { enabled: req.reasoning },
             usage: { include: true },
-            provider: { order: opts.providers, allow_fallbacks: true, require_parameters: true },
+            provider: {
+              order: opts.providers,
+              allow_fallbacks: true,
+              require_parameters: true,
+              ...(opts.privateOnly === false ? {} : { data_collection: 'deny', zdr: true }),
+            },
             messages: [
               { role: 'system', content: req.system },
               { role: 'user', content: req.user },

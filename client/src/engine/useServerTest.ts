@@ -1,6 +1,6 @@
 // Server view of a finished test for Results: transcripts and the score.
 import { useEffect, useState } from 'react';
-import type { Answer, TestScore } from '@shared/index';
+import type { Answer, AnswerReview, PartId, TestScore } from '@shared/index';
 import { api, ApiError, type PreviousTest, type ServerAnswer } from '../api/client';
 import { useUploads } from './uploads';
 
@@ -8,7 +8,14 @@ const POLL_MS = 2000;
 const isOpen = (a: ServerAnswer) => a.stt.status === 'pending' || a.stt.status === 'processing';
 
 export type ResultsPhase =
-  | { kind: 'progress'; transcribed: number; total: number; analysing: boolean }
+  | {
+      kind: 'progress';
+      transcribed: number;
+      total: number;
+      analysing: boolean;
+      /** The feedback on the answers is shown already; the bands are on the way. */
+      feedbackReady: boolean;
+    }
   /** Nothing to score on the server; `message` explains why. */
   | { kind: 'unavailable'; message: string }
   | { kind: 'failed' }
@@ -62,6 +69,12 @@ export function useServerTest(serverId: string | null, answers: Answer[]) {
     };
   }, [serverId, active, tick]);
 
+  // Comes before the bands: the feedback model is faster than the one for bands.
+  const feedback: { reviews: AnswerReview[]; failedReviews: PartId[] } | null =
+    score && score.status !== 'failed' && (score.reviews?.length || score.failedReviews?.length)
+      ? { reviews: score.reviews ?? [], failedReviews: score.failedReviews ?? [] }
+      : null;
+
   const phase = ((): ResultsPhase => {
     if (gone) {
       return { kind: 'unavailable', message: 'This test is no longer on the server.' };
@@ -82,8 +95,9 @@ export function useServerTest(serverId: string | null, answers: Answer[]) {
       transcribed,
       total: spoken.length,
       analysing: !uploading && transcribed === spoken.length,
+      feedbackReady: !!feedback,
     };
   })();
 
-  return { byId, uploads, phase, previous, refresh: () => setTick((n) => n + 1) };
+  return { byId, uploads, phase, feedback, previous, refresh: () => setTick((n) => n + 1) };
 }

@@ -1,7 +1,7 @@
 // Turns the transcripts of one finished test into bands and feedback.
 // No database here: usage is reported through a callback.
 import { z } from 'zod';
-import type { LlmProvider, LlmUsage } from '../providers/llm/types.js';
+import type { LlmProvider, LlmRequest, LlmUsage } from '../providers/llm/types.js';
 import {
   computeMetrics,
   isFiller,
@@ -36,11 +36,20 @@ export interface ScoreAnswer extends AnswerInput {
   segments: SegmentInput[];
 }
 
-const criterionSchema = z.object({
-  band: z.number().int().min(0).max(9),
-  rationale: z.string().trim().min(1),
-  evidence: z.array(z.string()),
-});
+// The model gives a fine score (one decimal): where the candidate sits inside
+// a band. It is rounded to the whole band; a plain "band" is accepted too.
+const criterionSchema = z
+  .object({
+    score: z.number().min(0).max(9).optional(),
+    band: z.number().int().min(0).max(9).optional(),
+    rationale: z.string().trim().min(1),
+    evidence: z.array(z.string()),
+  })
+  .refine((c) => c.score !== undefined || c.band !== undefined, 'score is missing')
+  .transform(({ score, band, ...rest }) => ({
+    ...rest,
+    band: score !== undefined ? Math.round(score) : band!,
+  }));
 const criteriaSchema = z.object({
   FC: criterionSchema,
   LR: criterionSchema,
@@ -127,9 +136,16 @@ export interface InsufficientResult {
 }
 
 export interface ScoreDeps {
+  /** Call A (bands). */
   llm: LlmProvider;
   model: string;
   fallbackModel: string;
+  /** Call A thinking: off, or how long. Default: on, the model's own length. */
+  reasoning?: 'off' | 'on' | 'low' | 'medium' | 'high';
+  /** Calls B (feedback per part): a faster model is enough. Default: the same as A. */
+  feedback?: { llm?: LlmProvider; model: string };
+  /** The feedback is ready (bands may still be on the way). */
+  onReviews?: (reviews: AnswerReview[], failedReviews: PartId[]) => Promise<void> | void;
   onUsage: (u: LlmUsage) => void;
   log?: (msg: string) => void;
 }
@@ -160,7 +176,13 @@ const parseJson = (text: string): unknown =>
 async function ask<T>(
   deps: ScoreDeps,
   name: string,
-  req: { system: string; user: string; maxTokens: number; reasoning: boolean },
+  req: {
+    system: string;
+    user: string;
+    maxTokens: number;
+    reasoning: boolean;
+    reasoningEffort?: LlmRequest['reasoningEffort'];
+  },
   parse: (json: unknown) => T,
 ): Promise<{ value: T; model: string }> {
   const once = async (
@@ -200,8 +222,13 @@ async function rateCriteria(deps: ScoreDeps, answers: PromptAnswer[], metrics: T
   const req = {
     system: CRITERIA_SYSTEM,
     user: criteriaUser(answers, metrics),
-    maxTokens: 5_000, // about 1–2 thousand are used; a runaway train of thought stops here
-    reasoning: true,
+    // Flash thinks for 1–2 thousand tokens, Pro for 4–8 thousand; a runaway train of thought stops here.
+    maxTokens: 14_000,
+    reasoning: deps.reasoning !== 'off',
+    reasoningEffort:
+      deps.reasoning === 'low' || deps.reasoning === 'medium' || deps.reasoning === 'high'
+        ? deps.reasoning
+        : undefined,
   };
   const run = (n: number) => ask(deps, `criteria #${n}`, req, (j) => criteriaSchema.parse(j));
 
@@ -359,12 +386,20 @@ export async function scoreTest(
   const ofPart = (p: PartId) => answers.filter((a) => a.part === p && !a.missing);
   const parts = (['p1', 'p2', 'p3'] as const).filter((p) => ofPart(p).length);
 
-  const [rated, reviewed] = await Promise.all([
-    rateCriteria(deps, answers, metrics),
-    Promise.allSettled(parts.map((p) => reviewPart(deps, p, ofPart(p)))),
-  ]);
-  const { criteria, runs, model } = rated;
+  const fb = deps.feedback;
+  const feedbackDeps: ScoreDeps = fb ? { ...deps, llm: fb.llm ?? deps.llm, model: fb.model } : deps;
+  const rating = rateCriteria(deps, answers, metrics);
+  // Keep a failure of A from going unhandled while B is still running.
+  rating.catch(() => {});
+  const reviewed = await Promise.allSettled(
+    parts.map((p) => reviewPart(feedbackDeps, p, ofPart(p))),
+  );
   const reviews = reviewed.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+  const failedReviews = parts.filter((_, i) => reviewed[i].status === 'rejected');
+  await Promise.resolve(deps.onReviews?.(reviews, failedReviews)).catch((e: Error) =>
+    deps.log?.(`feedback not saved early: ${e.message}`),
+  );
+  const { criteria, runs, model } = await rating;
 
   const reviewedIds = new Set(reviews.map((r) => r.answerId));
   const otherBands = CRITERIA.map((k) => criteria[k].band);
@@ -384,7 +419,7 @@ export async function scoreTest(
     criteria: { ...criteria, PR },
     metrics,
     reviews,
-    failedReviews: parts.filter((_, i) => reviewed[i].status === 'rejected'),
+    failedReviews,
     runs,
     model,
     promptVersion: PROMPT_VERSION,

@@ -6,7 +6,7 @@ import { ScoreResult } from '../models/ScoreResult.js';
 import { TestSession } from '../models/TestSession.js';
 import { UsageLog } from '../models/UsageLog.js';
 import type { LlmProvider, LlmUsage } from '../providers/llm/types.js';
-import { scoreTest, type ScoreAnswer } from './score.js';
+import { scoreTest, type ScoreAnswer, type ScoreDeps } from './score.js';
 
 /** A late upload or a retried transcription scores the test again, up to this many runs. */
 export const MAX_RUNS = 5;
@@ -16,6 +16,9 @@ export interface ScorerOptions {
   llm: LlmProvider;
   model: string;
   fallbackModel: string;
+  reasoning?: ScoreDeps['reasoning'];
+  /** Feedback (calls B); default: the same model as the bands. */
+  feedback?: { llm?: LlmProvider; model: string };
   log?: (msg: string) => void;
 }
 
@@ -103,7 +106,18 @@ export function createScorer(opts: ScorerOptions) {
     const startedAt = new Date();
     await ScoreResult.updateOne(
       of,
-      { $set: { status: 'pending', inputKey: key, error: '', startedAt }, $inc: { runCount: 1 } },
+      {
+        // Feedback from an earlier run would not match the current answers.
+        $set: {
+          status: 'pending',
+          inputKey: key,
+          error: '',
+          startedAt,
+          reviews: [],
+          failedReviews: [],
+        },
+        $inc: { runCount: 1 },
+      },
       { upsert: true },
     );
     // Deleted in the meantime: leave nothing behind.
@@ -134,7 +148,24 @@ export function createScorer(opts: ScorerOptions) {
 
     const result = await scoreTest(
       inTestOrder(answers.map((a) => a.toObject() as AnswerDoc)).map(toInput),
-      { llm: opts.llm, model: opts.model, fallbackModel: opts.fallbackModel, onUsage, log },
+      {
+        llm: opts.llm,
+        model: opts.model,
+        fallbackModel: opts.fallbackModel,
+        feedback: opts.feedback,
+        reasoning: opts.reasoning,
+        // Shown on Results while the bands are still on the way.
+        onReviews: async (reviews, failedReviews) => {
+          await ScoreResult.updateOne(
+            { ...of, status: 'pending', inputKey: key },
+            { $set: { reviews, failedReviews } },
+          );
+          const sec = ((Date.now() - startedAt.getTime()) / 1000).toFixed(1);
+          log(`${sessionId}: feedback in ${sec} s`);
+        },
+        onUsage,
+        log,
+      },
       session.mode,
     ).catch((e: Error) => ({ status: 'failed' as const, error: e.message.slice(0, 300) }));
     await Promise.all(logs);
