@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+import type { TestLength } from '../engine/plan';
+
 export type RecordingQuality = 'standard' | 'high';
 export const SPEECH_RATES = [0.85, 1, 1.15] as const;
 export type SpeechRate = (typeof SPEECH_RATES)[number];
@@ -24,6 +26,8 @@ export interface Settings {
   /** Recording starts by itself when the examiner finishes the question. */
   autoStartAnswer: boolean;
   hotkeys: boolean;
+  /** Start screen: Quick (~10 min) or Full exam (11–14 min). */
+  testLength: TestLength;
 }
 
 interface SettingsStore extends Settings {
@@ -41,6 +45,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoStopOnSilence: true,
   autoStartAnswer: false,
   hotkeys: true,
+  testLength: 'quick',
 };
 
 export const useSettings = create<SettingsStore>()(

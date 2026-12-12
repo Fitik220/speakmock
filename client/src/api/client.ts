@@ -42,6 +42,8 @@ export class ApiError extends Error {
     message: string,
     /** HTTP status; 0 = network error / server unreachable. */
     readonly status: number,
+    /** Machine-readable reason, e.g. "capacity" (the daily budget is spent). */
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -65,8 +67,8 @@ async function send(path: string, init: RequestInit = {}, timeoutMs = 60_000): P
     throw offline();
   }
   if (res.ok) return res;
-  const body = (await res.json().catch(() => null)) as { error?: string } | null;
-  throw new ApiError(body?.error ?? `Server error (${res.status}).`, res.status);
+  const body = (await res.json().catch(() => null)) as { error?: string; code?: string } | null;
+  throw new ApiError(body?.error ?? `Server error (${res.status}).`, res.status, body?.code);
 }
 
 async function call<T>(path: string, init?: RequestInit, timeoutMs?: number): Promise<T> {
@@ -142,6 +144,9 @@ export interface AnswerMeta {
 }
 
 export const api = {
+  /** false = the daily budget is spent: no new tests today. */
+  status: () => call<{ acceptingTests: boolean }>('/status', {}, 5_000),
+
   createTest: (body: CreateTestBody) => call<{ id: string }>('/tests', json(body), 8_000),
 
   uploadAnswer(testId: string, meta: AnswerMeta, audio: Blob | null, mimeType: string) {
@@ -158,6 +163,14 @@ export const api = {
   /** Part 3: follow up on this answer or go on? */
   followup: (testId: string, answerId: string, timeoutMs: number) =>
     call<FollowupChoice>(`/tests/${testId}/followup`, json({ answerId }), timeoutMs),
+
+  /** Part 1: the transcript of an answer, once it is ready (the server waits a little). */
+  transcript: (testId: string, answerId: string, timeoutMs: number) =>
+    call<{ status: SttStatus | 'timeout'; text: string }>(
+      `/tests/${testId}/transcript`,
+      json({ answerId }),
+      timeoutMs,
+    ),
 
   finish: (testId: string, durationMs?: number) =>
     call<{ status: string }>(`/tests/${testId}/finish`, json({ durationMs })),

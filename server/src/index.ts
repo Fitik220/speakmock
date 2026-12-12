@@ -7,6 +7,8 @@ import { createSttQueue } from './stt/queue.js';
 import { createOpenRouterLlm } from './providers/llm/openrouter.js';
 import { createScorer } from './scoring/runner.js';
 import { createFollowupDecider } from './followup/decide.js';
+import { createBudget } from './protect/budget.js';
+import { scheduleAudioRetention } from './protect/retention.js';
 
 const storage = new LocalDiskStorage(config.uploadsDir);
 const llm = createOpenRouterLlm({ apiKey: config.openrouterKey, providers: config.llmProviders });
@@ -34,6 +36,7 @@ const disconnect = await connectDb();
 const resumed = await stt.resume();
 if (resumed) console.log(`[stt] resumed ${resumed} unfinished transcriptions`);
 await scorer.resume();
+scheduleAudioRetention(storage, config.audioRetentionDays);
 
 const app = createApp({
   storage,
@@ -46,6 +49,8 @@ const app = createApp({
   markDev: config.isDevelopment,
   keepUserIds: config.keepUserIds,
   clientOrigin: config.clientOrigin,
+  budget: createBudget(config.dailyBudgetUsd),
+  adminToken: config.adminToken,
 });
 const server = app.listen(config.port, () => {
   console.log(`[server] listening on http://localhost:${config.port}`);

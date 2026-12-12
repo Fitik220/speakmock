@@ -23,11 +23,13 @@ import {
 } from '../engine/selectors';
 import { useTestHotkeys } from '../engine/useTestHotkeys';
 import { useSettings } from '../store/settings';
+import { useTitle } from '../engine/useTitle';
 import s from './Interview.module.css';
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
 export function InterviewScreen({ part }: { part: 1 | 2 | 3 }) {
+  useTitle(`Part ${part}`);
   const state = useSession((st) => st.state)!;
   const noInput = useSession((st) => st.noInput);
   const practice = useSettings((st) => st.showQuestionText);
@@ -96,7 +98,7 @@ export function InterviewScreen({ part }: { part: 1 | 2 | 3 }) {
           ? 'Test complete'
           : '';
 
-  const p1Total = Math.max(P1_QUESTIONS, state.askedInPart);
+  const p1Total = Math.max(P1_QUESTIONS[state.plan.length ?? 'quick'], state.askedInPart);
   const timer =
     part === 2 ? undefined : (
       <TimerPill

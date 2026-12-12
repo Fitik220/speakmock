@@ -8,3 +8,6 @@ samples/
 # Server runtime data
 server/uploads/
 server/.data/
+
+# Calibration cases (third-party transcripts, real tests): local only
+calibration/

@@ -10,11 +10,15 @@
     "tts:samples": "tsx --env-file-if-exists=.env scripts/tts-samples.ts",
     "tts:build": "tsx --env-file-if-exists=.env scripts/tts-build.ts",
     "db:purge-dev": "tsx --env-file-if-exists=.env scripts/db-purge-dev.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "calibrate": "tsx --env-file-if-exists=.env scripts/calibrate.ts",
+    "calibration:export": "tsx --env-file-if-exists=.env scripts/calibration-export.ts",
+    "db:rescore-keep": "tsx --env-file-if-exists=.env scripts/db-rescore-keep.ts"
   },
   "dependencies": {
     "cors": "^2.8.6",
     "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
     "helmet": "^9.0.0",
     "mongoose": "^9.13.3",
     "multer": "^2.5.0",

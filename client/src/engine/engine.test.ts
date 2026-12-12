@@ -2,7 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TestMode } from '@shared/index';
 import { createDriver, type Driver, type EngineEffects } from './driver';
 import { createSession, reduce, rewind, TIMING, type EngineState, type Stage } from './machine';
-import { bank, buildPlan, OPENING_TOPICS, RANDOM_CARD, type TestPlan } from './plan';
+import {
+  bank,
+  BRANCH_TOPICS,
+  buildPlan,
+  OCCUPATION_Q,
+  occupationOf,
+  RANDOM_CARD,
+  type TestPlan,
+} from './plan';
 import { MAX_LINE_CHARS, SCRIPT, type Line } from './script';
 import { allLines } from './lines';
 
@@ -118,14 +126,17 @@ describe('question bank & script', () => {
 });
 
 describe('plan', () => {
-  it('has 6 questions in Part 1 and 5 in Part 3, in bank order, for every card', () => {
+  it('Quick: 6 questions in Part 1 and 5 in Part 3, in bank order, for every card', () => {
     for (const card of bank.cueCards) {
       for (let i = 0; i < 20; i++) {
         const p = buildPlan(card.id);
         expect(p.intro.length + p.topics.flatMap((t) => t.questions).length).toBe(6);
         expect(p.card.part3.map((x) => x.questions.length)).toEqual([3, 2]);
         const pairs = [
-          ...p.topics.map((t) => [t, bank.part1Topics.find((x) => x.id === t.id)!]),
+          ...[...p.topics, p.jobTopic!].map((t) => [
+            t,
+            bank.part1Topics.find((x) => x.id === t.id)!,
+          ]),
           ...p.card.part3.map((x, n) => [x, card.part3[n]]),
         ];
         for (const [picked, full] of pairs) {
@@ -136,39 +147,43 @@ describe('plan', () => {
       }
     }
   });
+
+  it('Full exam: "where are you from", 2 general topics of 4, every Part 3 question', () => {
+    for (const card of bank.cueCards) {
+      const p = buildPlan(card.id, { length: 'full' });
+      expect(p.length).toBe('full');
+      expect(p.intro.map((q) => q.id)).toEqual(['p1-intro-name', 'p1-intro-from', OCCUPATION_Q]);
+      expect(p.topics.map((t) => t.questions.length)).toEqual([2, 4, 4]);
+      expect(p.card.part3).toEqual(card.part3);
+    }
+  });
 });
 
 describe('Part 1 topics', () => {
-  it('opens with home, job / studies or hometown, then takes a general topic', () => {
-    const seen = new Set<string>();
-    for (let i = 0; i < 400; i++) {
+  it('asks "Do you work…?", opens with studies (job in reserve), then a general topic', () => {
+    for (let i = 0; i < 100; i++) {
       const p = buildPlan();
-      expect(p.intro.map((q) => q.id)).toEqual(['p1-intro-name', 'p1-intro-from']);
-      expect(p.topics).toHaveLength(2);
-      expect(OPENING_TOPICS.flat()).toContain(p.topics[0].id);
-      expect(OPENING_TOPICS.flat()).not.toContain(p.topics[1].id);
-      seen.add(p.topics[0].id);
+      expect(p.intro.map((q) => q.id)).toEqual(['p1-intro-name', OCCUPATION_Q]);
+      expect(p.topics.map((t) => t.id)[0]).toBe(BRANCH_TOPICS.studies);
+      expect(p.jobTopic?.id).toBe(BRANCH_TOPICS.job);
+      expect(Object.values(BRANCH_TOPICS)).not.toContain(p.topics[1].id);
     }
-    expect([...seen].sort()).toEqual(OPENING_TOPICS.flat().sort());
   });
 
   it('does not repeat topics and cards until all have been used, then takes the oldest', () => {
     const used = { part1Topics: [] as string[], part2Cards: [] as string[] };
     const next = () => {
       const p = buildPlan(RANDOM_CARD, { used });
-      const ids = { topics: p.topics.map((t) => t.id), card: p.card.id };
-      used.part1Topics = [...new Set([...ids.topics, ...used.part1Topics])];
+      const ids = { topic: p.topics[1].id, card: p.card.id };
+      used.part1Topics = [...new Set([ids.topic, ...used.part1Topics])];
       used.part2Cards = [...new Set([ids.card, ...used.part2Cards])];
       return ids;
     };
     const tests = Array.from({ length: 60 }, next);
-    const opening = tests.map((t) => t.topics[0]);
-    const general = tests.map((t) => t.topics[1]);
+    const general = tests.map((t) => t.topic);
     const cards = tests.map((t) => t.card);
-    expect(new Set(opening.slice(0, 4)).size).toBe(4);
-    expect(opening.slice(4, 8)).toEqual(opening.slice(0, 4));
-    expect(new Set(general.slice(0, 26)).size).toBe(26);
-    expect(general.slice(26, 52)).toEqual(general.slice(0, 26));
+    expect(new Set(general.slice(0, 28)).size).toBe(28);
+    expect(general.slice(28, 56)).toEqual(general.slice(0, 28));
     expect(new Set(cards.slice(0, 47)).size).toBe(47);
     expect(cards[47]).toBe(cards[0]);
   });
@@ -179,26 +194,150 @@ describe('Part 1 topics', () => {
     expect(buildPlan(RANDOM_CARD, { used }).topics).toHaveLength(2);
   });
 
-  it('ignores ids that are no longer in the bank', () => {
+  it('skips the branch when its topics are no longer in the bank', () => {
     expect(bank.cueCards.map((c) => c.id)).toContain(buildPlan('place-liked').card.id);
-    const part1Topics = bank.part1Topics.filter((t) => !OPENING_TOPICS.flat().includes(t.id));
-    expect(buildPlan(RANDOM_CARD, { b: { ...bank, part1Topics } }).topics).toHaveLength(1);
+    const branchIds: string[] = Object.values(BRANCH_TOPICS);
+    const part1Topics = bank.part1Topics.filter((t) => !branchIds.includes(t.id));
+    const p = buildPlan(RANDOM_CARD, { b: { ...bank, part1Topics } });
+    expect(p.topics).toHaveLength(1);
+    expect(p.jobTopic).toBeUndefined();
+    expect(p.intro.map((q) => q.id)).not.toContain(OCCUPATION_Q);
+  });
+});
+
+describe('job or studies', () => {
+  it.each([
+    ["I'm a student at the university.", 'studies'],
+    ['I study economics.', 'studies'],
+    ['I work as an engineer in a big company.', 'job'],
+    ['I have a job in an office.', 'job'],
+    ['I work in a school.', 'job'],
+    ["I'm a student, I don't work.", 'studies'],
+    ["I don't work, I'm a student.", 'studies'],
+    ["I'm not studying any more, I'm working.", 'job'],
+    ['I graduated from university and now I work in a bank.', 'job'],
+    ['Do I work or am I a student? I work.', 'job'],
+    ['Well, I am a teacher.', 'studies'],
+    ['', 'studies'],
+  ])('%s → %s', (text, expected) => {
+    expect(occupationOf(text)).toBe(expected);
+  });
+});
+
+/** Up to "Do you work…?", answered for 2 s. */
+function toOccupation(mode: TestMode = 'p1') {
+  let s = createSession({ sessionId: 'x', mode, plan: plan(), autoStart: false, createdAt: 0 });
+  let now = 0;
+  const e = (ev: Record<string, unknown>) =>
+    (s = reduce(s, { now, ...ev } as Parameters<typeof reduce>[1]));
+  while (s.question?.id !== OCCUPATION_Q || s.turn.type !== 'waiting') {
+    now += 1000;
+    if (s.turn.type === 'examiner') e({ type: 'CONTINUE' });
+    else if (s.turn.type === 'waiting') e({ type: 'ANSWER_START', at: 1 });
+    else e({ type: 'ANSWER_STOP', endedBy: 'user', speechMs: 9000 });
+  }
+  return {
+    get s() {
+      return s;
+    },
+    e,
+    at: (ms: number) => (now = ms),
+    get now() {
+      return now;
+    },
+  };
+}
+
+describe('Part 1 branch', () => {
+  it('"Okay.", waits for the transcript, then the job topic', () => {
+    const t = toOccupation();
+    t.e({ type: 'ANSWER_START', at: 1 });
+    t.at(t.now + 2000);
+    t.e({ type: 'ANSWER_STOP', endedBy: 'user', speechMs: 2000 });
+    const answerId = t.s.answers.at(-1)!.id;
+    expect(t.s.branch).toMatchObject({ answerId, result: null });
+    expect(SCRIPT.acks.map((l) => l.text)).toContain((t.s.turn as { lines: Line[] }).lines[0].text);
+    t.e({ type: 'SPEECH_DONE' });
+    expect(t.s.turn.type).toBe('deciding');
+    t.e({ type: 'BRANCH', answerId, text: 'I work as a nurse in a hospital.' });
+    expect(t.s.stage).toBe('p1');
+    expect(t.s.plan.topics[0].id).toBe(BRANCH_TOPICS.job);
+    expect(t.s.plan.jobTopic).toBeUndefined();
+    expect(t.s.branch).toBeNull();
+    expect(t.s.turn).toMatchObject({
+      lines: L(SCRIPT.topicIntro(t.s.plan.topics[0]), t.s.plan.topics[0].questions[0].text),
+    });
+  });
+
+  it('studies when the transcript is late (3 s)', () => {
+    const t = toOccupation();
+    t.e({ type: 'ANSWER_START', at: 1 });
+    t.e({ type: 'ANSWER_STOP', endedBy: 'user', speechMs: 2000 });
+    t.e({ type: 'SPEECH_DONE' });
+    t.at(t.now + TIMING.BRANCH_WAIT_MS - 100);
+    t.e({ type: 'TICK' });
+    expect(t.s.turn.type).toBe('deciding');
+    t.at(t.now + 200);
+    t.e({ type: 'TICK' });
+    expect(t.s.plan.topics[0].id).toBe(BRANCH_TOPICS.studies);
+    // A late answer changes nothing.
+    const before = t.s;
+    t.e({ type: 'BRANCH', answerId: 'x-a2', text: 'I work.' });
+    expect(t.s.plan).toBe(before.plan);
+  });
+
+  it('studies at once when there was no answer', () => {
+    const t = toOccupation();
+    t.at(t.now + TIMING.P1_ANSWER_LIMIT_MS + 100);
+    t.e({ type: 'TICK' });
+    expect(t.s.branch).toBeNull();
+    expect(t.s.plan.topics[0].id).toBe(BRANCH_TOPICS.studies);
+    expect(t.s.turn).toMatchObject({
+      lines: L(
+        SCRIPT.thanks,
+        SCRIPT.topicIntro(t.s.plan.topics[0]),
+        t.s.plan.topics[0].questions[0].text,
+      ),
+    });
+  });
+
+  it('the driver asks for the transcript; a resumed test asks again', async () => {
+    const f = fakeEffects();
+    const read = vi.fn(async () => 'I am a student.');
+    f.fx.readTranscript = read;
+    const t = toOccupation();
+    t.e({ type: 'ANSWER_START', at: 1 });
+    t.e({ type: 'ANSWER_STOP', endedBy: 'user', speechMs: 2000 });
+    const saved: EngineState = JSON.parse(JSON.stringify(t.s));
+    const d = createDriver(rewind(saved), { effects: f.fx, now: () => Date.now() });
+    await tick(10);
+    expect(read).toHaveBeenCalledWith(expect.anything(), saved.branch!.answerId);
+    await untilTurn(d, ['waiting']);
+    expect(st(d).plan.topics[0].id).toBe(BRANCH_TOPICS.studies);
+    d.dispose();
   });
 });
 
 describe('the whole bank', () => {
-  it.each(['full', 'p1', 'p2', 'p3'] as const)('%s: every card plays through', (mode) => {
+  it.each([
+    ['full', 'quick'],
+    ['p1', 'quick'],
+    ['p2', 'quick'],
+    ['p3', 'quick'],
+    ['full', 'full'],
+    ['p3', 'full'],
+  ] as const)('%s, %s: every card plays through', (mode, length) => {
     const rendered = new Map(allLines(bank).map((l) => [l.id, l.text]));
     for (const card of bank.cueCards) {
       let s = createSession({
         sessionId: 'x',
         mode,
-        plan: buildPlan(card.id),
+        plan: buildPlan(card.id, { length }),
         autoStart: false,
         createdAt: 0,
       });
       let now = 0;
-      for (let i = 0; i < 200 && s.stage !== 'finished'; i++) {
+      for (let i = 0; i < 300 && s.stage !== 'finished'; i++) {
         const t = s.turn;
         now += 1000;
         if (t.type === 'examiner') {
@@ -213,7 +352,9 @@ describe('the whole bank', () => {
       }
       expect(s.stage).toBe('finished');
       const asked = s.answers.filter((a) => !a.parentQuestionId);
-      expect(asked).toHaveLength({ full: 13, p1: 6, p2: 2, p3: 5 }[mode]);
+      const p3 = length === 'full' ? card.part3.flatMap((x) => x.questions).length : 5;
+      const p1 = length === 'full' ? 13 : 6;
+      expect(asked).toHaveLength({ full: p1 + 2 + p3, p1, p2: 2, p3 }[mode]);
     }
   });
 });
@@ -292,10 +433,10 @@ describe('Part 1', () => {
     });
     expect(st(d).turn).toMatchObject({
       type: 'examiner',
-      lines: L(SCRIPT.thanks, bank.part1Intro[1].text),
+      lines: L(SCRIPT.thanks, plan().intro[1].text),
     });
     await tick(SPEECH_MS);
-    expect(spoken.slice(-2)).toEqual(T(SCRIPT.thanks, bank.part1Intro[1].text));
+    expect(spoken.slice(-2)).toEqual(T(SCRIPT.thanks, plan().intro[1].text));
     d.dispose();
   });
 
@@ -329,7 +470,7 @@ describe('Part 1', () => {
         endedBy: 'timeLimit',
       }),
     ]);
-    expect(st(d).question?.id).toBe('p1-intro-from');
+    expect(st(d).question?.id).toBe(OCCUPATION_Q);
     d.dispose();
   });
 
@@ -552,7 +693,7 @@ describe('pause, speed, voice failure, resume', () => {
     d.dispose();
 
     const r = rewind(saved);
-    expect(r.question?.id).toBe('p1-intro-from');
+    expect(r.question?.id).toBe(OCCUPATION_Q);
     expect(r.turn).toMatchObject({ type: 'examiner', index: 0 });
     expect(r.clock).toBe(saved.checkpoint.clock);
     expect(r.clock).toBeLessThan(saved.clock);

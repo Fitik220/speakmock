@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, Fragment } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import type { Answer, PartId, TestMode } from '@shared/index';
 import { AttemptMenu } from '../components/AttemptMenu';
@@ -17,6 +17,7 @@ import { bank, type TestPlan } from '../engine/plan';
 import { closeFinished, deleteAttempt, useSession } from '../engine/session';
 import { loadBlob } from '../engine/storage';
 import { toast } from '../store/toast';
+import { useTitle } from '../engine/useTitle';
 import s from './Results.module.css';
 
 const TABS: { id: PartId; label: string }[] = [
@@ -59,12 +60,22 @@ function usePlayer(load: (a: Answer) => Promise<Blob | undefined>) {
     if (same) return;
     wanted.current = a.id;
     let blob = loaded.current.get(a.id);
+    let gone = false;
     if (!blob) {
-      blob = await load(a).catch(() => undefined);
+      blob = await load(a).catch((e) => {
+        gone = e instanceof ApiError && e.status === 410;
+        return undefined;
+      });
       if (blob) loaded.current.set(a.id, blob);
     }
     if (wanted.current !== a.id) return;
-    if (!blob) return toast("Couldn't load this recording.");
+    if (!blob) {
+      return toast(
+        gone
+          ? 'Recordings are kept for 30 days. This one has been deleted.'
+          : "Couldn't load this recording.",
+      );
+    }
     url.current = URL.createObjectURL(blob);
     const el = new Audio(url.current);
     el.onended = stop;
@@ -257,6 +268,25 @@ function PastTest({ id }: { id: string }) {
   );
 }
 
+/** true while the browser prints: every part is shown, not only the open tab. */
+function usePrinting(): boolean {
+  const [printing, setPrinting] = useState(false);
+  useEffect(() => {
+    const on = () => setPrinting(true);
+    const off = () => setPrinting(false);
+    window.addEventListener('beforeprint', on);
+    window.addEventListener('afterprint', off);
+    return () => {
+      window.removeEventListener('beforeprint', on);
+      window.removeEventListener('afterprint', off);
+    };
+  }, []);
+  return printing;
+}
+
+const today = () =>
+  new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
 function ResultsView({
   eyebrow,
   mode,
@@ -267,6 +297,7 @@ function ResultsView({
   plan,
   clientId,
 }: ResultsViewProps) {
+  useTitle('Your results');
   const navigate = useNavigate();
   const firstPart = (['p1', 'p2', 'p3'] as PartId[]).find((p) => answers.some((a) => a.part === p));
   const [tab, setTab] = useState<PartId>(firstPart ?? 'p1');
@@ -307,15 +338,23 @@ function ResultsView({
     };
   }, [plan, shortLongTurn]);
 
-  const list = answers.filter((a) => a.part === tab);
+  const printing = usePrinting();
+  const shownParts = printing
+    ? (['p1', 'p2', 'p3'] as PartId[]).filter((p) => answers.some((a) => a.part === p))
+    : [tab];
 
   return (
     <div className="page">
       <Header>
         <div className={s.actions}>
           <HistoryLink />
-          {/* PDF via window.print + print styles — later stage. */}
-          <Button variant="secondary" className={s.download} disabled title="Coming soon">
+          <Button
+            variant="secondary"
+            className={s.download}
+            disabled={!score}
+            title={score ? 'Print or save as PDF' : 'Available when your results are ready'}
+            onClick={() => window.print()}
+          >
             Download report
           </Button>
           <Button onClick={retake}>Retake test</Button>
@@ -324,6 +363,9 @@ function ResultsView({
       </Header>
 
       <main className={s.main}>
+        <p className={s.printHead}>
+          SpeakMock · IELTS Speaking mock test report · printed {today()}
+        </p>
         <div className={s.titleBlock}>
           <span className="eyebrow">{eyebrow}</span>
           <h1 className={s.h1}>Your Speaking results</h1>
@@ -356,49 +398,56 @@ function ResultsView({
               ))}
             </div>
           )}
-          {score?.failedReviews.includes(tab) && (
-            <p className={s.empty}>
-              Feedback for {PART_NAME[tab]} couldn’t be prepared. Your bands are not affected.
-            </p>
-          )}
-          <div
-            className={s.panel}
-            role="tabpanel"
-            id="answers-panel"
-            aria-labelledby={`answers-tab-${tab}`}
-          >
-            {list.length ? (
-              list.map((a) => {
-                const sa = server.byId[a.id];
-                const up = server.uploads[a.id];
-                const status = statusOf(a, up?.state, up?.error ?? '', sa, () => {
-                  if (!serverId) return;
-                  void api.retryStt(serverId, a.id).then(server.refresh, server.refresh);
-                });
-                const text = !status && sa?.stt.status === 'done' ? sa.stt.text : '';
-                const review = score?.reviews.find((x) => x.answerId === a.id);
-                return (
-                  <AnswerCard
-                    key={a.id}
-                    tag={tags(a)}
-                    question={a.questionText}
-                    length={formatTime(a.durationMs / 1000)}
-                    playing={player.playing === a.id}
-                    onPlay={() => void player.toggle(a)}
-                    noAudio={a.noResponse}
-                    followup={!!a.parentQuestionId}
-                    status={status}
-                    parts={text ? highlight(text, review?.mistakes ?? []) : undefined}
-                    upgrades={review?.upgrades}
-                    feedback={review?.feedback}
-                    better={review?.better}
-                  />
-                );
-              })
-            ) : (
-              <p className={s.empty}>No recorded answers in {PART_NAME[tab]}.</p>
-            )}
-          </div>
+          {shownParts.map((part) => (
+            <Fragment key={part}>
+              {printing && <h3 className={s.printPart}>{PART_NAME[part]}</h3>}
+              {score?.failedReviews.includes(part) && (
+                <p className={s.empty}>
+                  Feedback for {PART_NAME[part]} couldn’t be prepared. Your bands are not affected.
+                </p>
+              )}
+              <div
+                className={s.panel}
+                role="tabpanel"
+                id={printing ? undefined : 'answers-panel'}
+                aria-labelledby={`answers-tab-${part}`}
+              >
+                {answers.some((a) => a.part === part) ? (
+                  answers
+                    .filter((a) => a.part === part)
+                    .map((a) => {
+                      const sa = server.byId[a.id];
+                      const up = server.uploads[a.id];
+                      const status = statusOf(a, up?.state, up?.error ?? '', sa, () => {
+                        if (!serverId) return;
+                        void api.retryStt(serverId, a.id).then(server.refresh, server.refresh);
+                      });
+                      const text = !status && sa?.stt.status === 'done' ? sa.stt.text : '';
+                      const review = score?.reviews.find((x) => x.answerId === a.id);
+                      return (
+                        <AnswerCard
+                          key={a.id}
+                          tag={tags(a)}
+                          question={a.questionText}
+                          length={formatTime(a.durationMs / 1000)}
+                          playing={player.playing === a.id}
+                          onPlay={() => void player.toggle(a)}
+                          noAudio={a.noResponse}
+                          followup={!!a.parentQuestionId}
+                          status={status}
+                          parts={text ? highlight(text, review?.mistakes ?? []) : undefined}
+                          upgrades={review?.upgrades}
+                          feedback={review?.feedback}
+                          better={review?.better}
+                        />
+                      );
+                    })
+                ) : (
+                  <p className={s.empty}>No recorded answers in {PART_NAME[part]}.</p>
+                )}
+              </div>
+            </Fragment>
+          ))}
         </section>
       </main>
     </div>

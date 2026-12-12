@@ -1,3 +1,4 @@
+import { useTitle } from '../engine/useTitle';
 import { Header, TestHeaderActions } from '../components/Header';
 import { PartStepper } from '../components/PartStepper';
 import { CueCard } from '../components/CueCard';
@@ -15,6 +16,7 @@ import { InterviewScreen } from './Interview';
 import s from './Part2.module.css';
 
 export default function Part2Speak() {
+  useTitle('Part 2');
   const stage = useSession((st) => st.state?.stage);
   return stage === 'p2roundoff' ? <InterviewScreen part={2} /> : <LongTurn />;
 }

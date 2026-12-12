@@ -194,7 +194,9 @@
 }
 .foot {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   padding: 16px 28px;
   border-top: 1px solid var(--c-border);
 }
@@ -227,4 +229,11 @@
   padding: 14px 16px;
   background: var(--c-bg);
   border-radius: 12px;
+}
+
+.privacy {
+  font-size: 14px;
+  color: var(--c-text-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }

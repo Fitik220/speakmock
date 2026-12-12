@@ -1,3 +1,4 @@
+import { useTitle } from '../engine/useTitle';
 import { Header, TestHeaderActions } from '../components/Header';
 import { PartStepper } from '../components/PartStepper';
 import { CueCard } from '../components/CueCard';
@@ -11,6 +12,7 @@ import { useSettings } from '../store/settings';
 import s from './Part2.module.css';
 
 export default function Part2Prep() {
+  useTitle('Part 2');
   const state = useSession((st) => st.state)!;
   const practice = useSettings((st) => st.showQuestionText);
   const t = state.turn;

@@ -33,5 +33,11 @@ export const config = {
   unlimitedUserIds: list(process.env.DEV_UNLIMITED_USER_IDS, '').map((s) => s.toLowerCase()),
   /** Real people who use a development server: never marked or purged as isDev. */
   keepUserIds: list(process.env.KEEP_USER_IDS, '').map((s) => s.toLowerCase()),
+  /** No new tests once the last 24 hours cost more than this (UsageLog). 0 = no limit. */
+  dailyBudgetUsd: num(process.env.DAILY_BUDGET_USD, 2),
+  /** Recordings are deleted after this many days; transcripts and bands stay. */
+  audioRetentionDays: num(process.env.AUDIO_RETENTION_DAYS, 30),
+  /** GET /api/admin/stats needs it in X-Admin-Token. Empty = no admin route. */
+  adminToken: process.env.ADMIN_TOKEN?.trim() ?? '',
   uploadsDir: str(process.env.UPLOADS_DIR, fileURLToPath(new URL('../uploads', import.meta.url))),
 };

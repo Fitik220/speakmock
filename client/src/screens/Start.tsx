@@ -13,11 +13,14 @@ import { useRecentSound } from '../audio/useLevel';
 import { useMicrophone } from '../audio/useMicrophone';
 import { requestMic } from '../audio/micManager';
 import { DEFAULT_DEVICE_ID, useSettings } from '../store/settings';
+import type { TestLength } from '../engine/plan';
 import { bank, RANDOM_CARD } from '../engine/plan';
 import { discardSaved, startTest, useSession } from '../engine/session';
 import { partNumber, ROUTE_OF_STAGE } from '../engine/selectors';
 import { resumeSaved } from '../engine/session';
-import { ApiError } from '../api/client';
+import { api, ApiError } from '../api/client';
+import { useTitle } from '../engine/useTitle';
+import { Link } from 'react-router-dom';
 import s from './Start.module.css';
 
 const MODES: { id: TestMode; label: string }[] = [
@@ -67,16 +70,30 @@ function useIdleMicCheck() {
   return [checking, setChecking] as const;
 }
 
-const PARTS = [
-  { title: 'Part 1 · Interview', desc: '2–3 min, 6 short questions about you' },
-  { title: 'Part 2 · Long turn', desc: '1 min to prepare, up to 2 min to talk' },
-  { title: 'Part 3 · Discussion', desc: '3–5 min, 5 deeper, abstract questions' },
+const LENGTHS: { id: TestLength; label: string; time: string }[] = [
+  { id: 'quick', label: 'Quick', time: '~10 min' },
+  { id: 'full', label: 'Full exam', time: '11–14 min' },
 ];
 
+const PARTS: Record<TestLength, { title: string; desc: string }[]> = {
+  quick: [
+    { title: 'Part 1 · Interview', desc: '2–3 min, 6 short questions about you' },
+    { title: 'Part 2 · Long turn', desc: '1 min to prepare, up to 2 min to talk' },
+    { title: 'Part 3 · Discussion', desc: '3–5 min, 5 deeper, abstract questions' },
+  ],
+  full: [
+    { title: 'Part 1 · Interview', desc: '4–5 min, about you and two everyday topics' },
+    { title: 'Part 2 · Long turn', desc: '1 min to prepare, up to 2 min to talk' },
+    { title: 'Part 3 · Discussion', desc: '4–5 min, deeper, abstract questions' },
+  ],
+};
+
 export default function Start() {
+  useTitle();
   const [mode, setMode] = useState<TestMode>('full');
   const [cardId, setCardId] = useState<string>(RANDOM_CARD);
   const practice = useSettings((st) => st.showQuestionText);
+  const length = useSettings((st) => st.testLength);
   const setSetting = useSettings((st) => st.set);
   const saved = useSession((st) => st.saved);
   const now = useNow();
@@ -101,6 +118,18 @@ export default function Start() {
   /** Server refused to start (daily limit, …) — shown above the Start button. */
   const [startError, setStartError] = useState<string | null>(null);
   const blockedRef = useRef<HTMLDivElement>(null);
+  /** The daily budget is spent (or unknown: then we try anyway). */
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    api.status().then(
+      (r) => live && setClosed(!r.acceptingTests),
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
 
   // Bring the instructions into view once they are rendered (after the
   // permission state flips to denied).
@@ -190,13 +219,15 @@ export default function Start() {
             <span className="eyebrow">Mock test</span>
             <h1 className={s.h1}>Speaking Mock Test</h1>
             <p className={s.lead}>
-              Three parts, about 10 minutes — a little shorter than the real exam. The examiner's
-              voice asks every question — answer out loud.
+              {length === 'quick'
+                ? 'Three parts, about 10 minutes — a little shorter than the real exam.'
+                : 'Three parts, 11–14 minutes — as long as the real exam.'}{' '}
+              The examiner's voice asks every question — answer out loud.
             </p>
           </div>
 
           <div className={s.parts}>
-            {PARTS.map((p) => (
+            {PARTS[length].map((p) => (
               <div key={p.title} className={s.partCard}>
                 <span className={s.partTitle}>{p.title}</span>
                 <span className={s.partDesc}>{p.desc}</span>
@@ -220,6 +251,25 @@ export default function Start() {
               ))}
             </div>
           </fieldset>
+
+          {mode !== 'p2' && (
+            <fieldset className={s.modeBlock}>
+              <legend className={s.modeLabel}>Length</legend>
+              <div className={s.modes}>
+                {LENGTHS.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    aria-pressed={length === l.id}
+                    className={`${s.mode} ${length === l.id ? s.modeOn : ''}`}
+                    onClick={() => setSetting('testLength', l.id)}
+                  >
+                    {mode === 'full' ? `${l.label} · ${l.time}` : l.label}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
 
           {mode !== 'p1' && (
             <label className={s.device}>
@@ -348,6 +398,12 @@ export default function Start() {
               <MicTest onRecord={() => setChecking(true)} />
             </>
           )}
+          {closed && !startError && (
+            <div className={s.startError} role="status">
+              <InfoIcon />
+              <span>We're at capacity today, please try again tomorrow.</span>
+            </div>
+          )}
           {startError && (
             <div className={s.startError} role="alert">
               <InfoIcon />
@@ -379,9 +435,21 @@ export default function Start() {
               </>
             )}
           </Button>
-          <span className={s.footnote}>Takes about 10 minutes · find a quiet place</span>
+          <span className={s.footnote}>
+            {mode !== 'full'
+              ? 'Find a quiet place'
+              : length === 'quick'
+                ? 'Takes about 10 minutes · find a quiet place'
+                : 'Takes 11–14 minutes · find a quiet place'}
+          </span>
         </aside>
       </main>
+      <footer className={s.pageFoot}>
+        <span>An AI estimate, not an official IELTS score.</span>
+        <Link to="/privacy" className={s.footLink}>
+          Privacy
+        </Link>
+      </footer>
     </div>
   );
 }

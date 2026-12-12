@@ -37,6 +37,8 @@ export interface EngineEffects {
   stopRecording(answerId: string, keep: boolean): Promise<RecordingMedia | null>;
   /** Speech in the running recording so far. */
   speechMs?(): number | undefined;
+  /** Part 1: the transcript of this answer, if the server has it in time. */
+  readTranscript?(state: EngineState, answerId: string): Promise<string | null>;
   /** Part 3: ask the server what to do after this answer. null = no choice. */
   chooseFollowup?(state: EngineState, answerId: string): Promise<FollowupChoice | null>;
   pauseRecording(): void;
@@ -134,6 +136,12 @@ export function createDriver(initial: EngineState, opts: DriverOptions): Driver 
         .catch(() => null)
         .then((c) => dispatch({ type: 'FOLLOWUP', answerId, choice: c }));
     }
+    const branch = next.branch;
+    if (branch && branch.result === null && branch.answerId !== prev.branch?.answerId) {
+      const { answerId } = branch;
+      const text = fx.readTranscript?.(next, answerId) ?? Promise.resolve(null);
+      void text.catch(() => null).then((t) => dispatch({ type: 'BRANCH', answerId, text: t }));
+    }
     if (prev.turnSeq !== next.turnSeq) {
       const soon = upcomingLines(next);
       if (soon.length) fx.preload?.(soon);
@@ -177,7 +185,7 @@ export function createDriver(initial: EngineState, opts: DriverOptions): Driver 
 
   // Kick off whatever the initial state needs (first line, a running answer).
   react(
-    { ...state, turn: { type: 'done' }, turnSeq: -1, paused: false, decision: null },
+    { ...state, turn: { type: 'done' }, turnSeq: -1, paused: false, decision: null, branch: null },
     state,
     'RESUME',
   );

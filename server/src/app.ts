@@ -6,9 +6,14 @@ import { historyRouter } from './routes/history.js';
 import { HttpError } from './routes/http.js';
 import { meRouter } from './routes/me.js';
 import { testsRouter, type TestsRouterDeps } from './routes/tests.js';
+import { adminRouter } from './routes/admin.js';
+import { createLimiters } from './protect/limits.js';
 
-export interface AppDeps extends TestsRouterDeps {
+export interface AppDeps extends Omit<TestsRouterDeps, 'limiters'> {
   clientOrigin: string;
+  adminToken?: string;
+  /** Multiplies every rate limit (tests). */
+  rateLimitScale?: number;
 }
 
 export function createApp(deps: AppDeps) {
@@ -27,8 +32,17 @@ export function createApp(deps: AppDeps) {
   );
   app.use(express.json({ limit: '50kb' }));
 
+  const limiters = createLimiters(deps.rateLimitScale);
+  app.use('/api', limiters.all);
   app.use('/api', healthRouter);
-  app.use('/api/tests', testsRouter(deps));
+  // Start shows "at capacity" before anyone presses Start.
+  app.get('/api/status', (_req, res, next) => {
+    (deps.budget?.open() ?? Promise.resolve(true))
+      .then((open) => res.json({ acceptingTests: open }))
+      .catch(next);
+  });
+  app.use('/api/tests', testsRouter({ ...deps, limiters }));
+  app.use('/api/admin', adminRouter(deps.adminToken ?? ''));
   app.use('/api/history', historyRouter());
   app.use('/api/me', meRouter(deps));
 

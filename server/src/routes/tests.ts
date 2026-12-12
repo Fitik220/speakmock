@@ -1,4 +1,10 @@
-import { Router, type NextFunction, type Request, type Response } from 'express';
+import {
+  Router,
+  type NextFunction,
+  type Request,
+  type RequestHandler,
+  type Response,
+} from 'express';
 import multer from 'multer';
 import { Types } from 'mongoose';
 import { TestSession } from '../models/TestSession.js';
@@ -12,6 +18,9 @@ import { SpentTest } from '../models/SpentTest.js';
 import { deleteSessions } from '../history/delete.js';
 import { bandsOf, durationOf, previousFull } from '../history/summary.js';
 import { HttpError, ownSession, requireUser, wrap, type UserRequest } from './http.js';
+import { answerMeta, answerRef, createTestBody, finishBody, parse } from '../protect/schemas.js';
+import { CAPACITY_MESSAGE, type Budget } from '../protect/budget.js';
+import type { Limiters } from '../protect/limits.js';
 
 export const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 /** Accepted containers (codecs parameter ignored) → file extension. */
@@ -23,11 +32,8 @@ export const AUDIO_TYPES: Record<string, string> = {
 /** Sessions left "active" for this long count as abandoned. */
 const ABANDON_AFTER_MS = 6 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-const CLIENT_ID = /^[A-Za-z0-9_-]{6,80}$/;
-const MODES = ['full', 'p1', 'p2', 'p3'];
-const PARTS = ['p1', 'p2', 'p3'];
-const ENDED_BY = ['user', 'silence', 'timeLimit'];
+/** The client gives up 3 s after the answer. */
+export const TRANSCRIPT_WAIT_MS = 2_700;
 
 export interface TestsRouterDeps {
   storage: AudioStorage;
@@ -42,6 +48,9 @@ export interface TestsRouterDeps {
   markDev?: boolean;
   /** Real people who use a development server: their tests are never isDev. */
   keepUserIds?: string[];
+  /** Daily money fuse: no new tests once it is spent. */
+  budget?: Budget;
+  limiters?: Partial<Limiters>;
 }
 
 /**
@@ -75,6 +84,8 @@ function publicAnswer(a: InstanceType<typeof Answer>) {
     endedBy: a.endedBy,
     repeatsUsed: a.repeatsUsed,
     noResponse: a.noResponse,
+    /** The recording was removed after AUDIO_RETENTION_DAYS. */
+    audioDeleted: !!a.audioDeletedAt,
     stt: {
       status: a.stt?.status,
       text: a.stt?.text,
@@ -122,9 +133,13 @@ export function testsRouter({
   allowRescore = false,
   markDev = false,
   keepUserIds = [],
+  budget,
+  limiters = {},
 }: TestsRouterDeps): Router {
   const r = Router();
   r.use(requireUser);
+  const pass: RequestHandler = (_req, _res, next) => next();
+  const { createTest = pass, answers: answersLimit = pass, live = pass } = limiters;
 
   const upload = multer({
     storage: multer.memoryStorage(),
@@ -139,16 +154,20 @@ export function testsRouter({
   // Create a session on "Start test" (idempotent on clientSessionId).
   r.post(
     '/',
+    createTest,
     wrap(async (req, res) => {
-      const b = (req.body ?? {}) as Record<string, unknown>;
-      const clientSessionId = String(b.clientSessionId ?? '');
-      if (!CLIENT_ID.test(clientSessionId)) throw new HttpError(400, 'Invalid clientSessionId.');
-      if (!MODES.includes(String(b.mode))) throw new HttpError(400, 'Invalid mode.');
+      const b = parse(createTestBody, req.body);
+      const { clientSessionId } = b;
 
       const existing = await TestSession.findOne({ clientSessionId });
       if (existing) {
         if (existing.userId !== req.userId) throw new HttpError(409, 'Session id already used.');
         res.json({ id: existing.id, status: existing.status });
+        return;
+      }
+
+      if (budget && !(await budget.open())) {
+        res.status(503).json({ error: CAPACITY_MESSAGE, code: 'capacity' });
         return;
       }
 
@@ -195,10 +214,10 @@ export function testsRouter({
           clientSessionId,
           userId: req.userId,
           ip,
-          mode: String(b.mode) as 'full' | 'p1' | 'p2' | 'p3',
+          mode: b.mode,
           practiceMode: b.practiceMode !== false,
-          part2CardId: String(b.part2CardId ?? '').slice(0, 80),
-          voice: String(b.voice ?? '').slice(0, 40),
+          part2CardId: b.part2CardId ?? '',
+          voice: b.voice ?? '',
           isDev: (markDev || b.devTest === true) && !keepUserIds.includes(req.userId),
         });
         rememberOwner({ id: s.id, userId: s.userId });
@@ -215,19 +234,18 @@ export function testsRouter({
   // One answer: audio + metadata. Idempotent on answerId; STT runs in the background.
   r.post(
     '/:id/answers',
+    answersLimit,
     (req, res, next) => upload.single('audio')(req, res, next),
     wrap(async (req, res) => {
       const session = await ownSessionId(req);
-      let meta: Record<string, unknown>;
+      let raw: unknown;
       try {
-        meta = JSON.parse(String(req.body?.meta ?? '{}')) as Record<string, unknown>;
+        raw = JSON.parse(String((req.body as { meta?: unknown } | undefined)?.meta ?? '{}'));
       } catch {
         throw new HttpError(400, 'meta must be JSON.');
       }
-      const answerId = String(meta.answerId ?? '');
-      if (!CLIENT_ID.test(answerId)) throw new HttpError(400, 'Invalid answerId.');
-      if (!PARTS.includes(String(meta.part))) throw new HttpError(400, 'Invalid part.');
-      if (!meta.questionId) throw new HttpError(400, 'questionId is required.');
+      const meta = parse(answerMeta, raw);
+      const { answerId } = meta;
       const noResponse = meta.noResponse === true;
       const file = req.file;
       if (!noResponse && !file) throw new HttpError(400, 'audio file is required.');
@@ -246,17 +264,16 @@ export function testsRouter({
         doc = await Answer.create({
           answerId,
           sessionId: session._id,
-          part: String(meta.part) as 'p1' | 'p2' | 'p3',
-          questionId: String(meta.questionId).slice(0, 120),
-          questionText: String(meta.questionText ?? '').slice(0, 500),
-          parentQuestionId: String(meta.parentQuestionId ?? '').slice(0, 120),
+          part: meta.part,
+          questionId: meta.questionId,
+          questionText: meta.questionText ?? '',
+          parentQuestionId: meta.parentQuestionId ?? '',
           audioPath,
           mimeType,
-          durationMs: Math.max(0, Number(meta.durationMs) || 0),
-          speechMs: typeof meta.speechMs === 'number' && meta.speechMs >= 0 ? meta.speechMs : null,
-          endedBy: (ENDED_BY.includes(String(meta.endedBy)) ? String(meta.endedBy) : 'user') as
-            'user' | 'silence' | 'timeLimit',
-          repeatsUsed: Math.max(0, Number(meta.repeatsUsed) || 0),
+          durationMs: meta.durationMs ?? 0,
+          speechMs: meta.speechMs ?? null,
+          endedBy: meta.endedBy ?? 'user',
+          repeatsUsed: meta.repeatsUsed ?? 0,
           noResponse,
           stt: { status: noResponse ? 'empty' : 'pending' },
         });
@@ -275,15 +292,33 @@ export function testsRouter({
     }),
   );
 
+  // Part 1: the transcript of "Do you work, or are you a student?" picks the next
+  // topic. Called right after the answer, maybe before its audio has arrived.
+  r.post(
+    '/:id/transcript',
+    live,
+    wrap(async (req, res) => {
+      const session = await ownSessionId(req);
+      const { answerId } = parse(answerRef, req.body);
+      const a = await stt.waitFor(answerId, TRANSCRIPT_WAIT_MS);
+      if (a && a.sessionId !== session.id) throw new HttpError(404, 'Answer not found.');
+      res.json(
+        a
+          ? { status: a.status, text: a.status === 'done' ? a.text : '' }
+          : { status: 'timeout', text: '' },
+      );
+    }),
+  );
+
   // Part 3, live: ask a follow-up or move on? Called right after an answer ends,
   // maybe before its audio has arrived. 503 = no decision in time, the client decides.
   r.post(
     '/:id/followup',
+    live,
     wrap(async (req, res) => {
       const startedAt = Date.now();
       const session = await ownSessionId(req);
-      const answerId = String((req.body as { answerId?: unknown } | undefined)?.answerId ?? '');
-      if (!CLIENT_ID.test(answerId)) throw new HttpError(400, 'Invalid answerId.');
+      const { answerId } = parse(answerRef, req.body);
       const decision = await followups.decide(session.id, answerId, startedAt);
       if (!decision) throw new HttpError(503, 'No decision in time.');
       res.json(decision);
@@ -318,8 +353,8 @@ export function testsRouter({
       if (s.status !== 'finished') {
         s.status = 'finished';
         s.finishedAt = new Date();
-        const ms = (req.body as { durationMs?: unknown } | undefined)?.durationMs;
-        if (typeof ms === 'number' && ms >= 0 && ms < DAY_MS) s.durationMs = Math.round(ms);
+        const { durationMs } = parse(finishBody, req.body);
+        if (durationMs !== undefined) s.durationMs = Math.round(durationMs);
         await s.save();
       }
       void scorer.score(s.id);
@@ -394,6 +429,7 @@ export function testsRouter({
         sessionId: session._id,
       }).lean();
       const audio = a?.audioPath ? await storage.get(a.audioPath).catch(() => null) : null;
+      if (a?.audioDeletedAt) throw new HttpError(410, 'Recordings are kept for 30 days.');
       if (!a || !audio) throw new HttpError(404, 'Recording not found.');
 
       const base = a.mimeType.split(';')[0].trim().toLowerCase();

@@ -271,3 +271,32 @@
   border-radius: 50%;
   border: 2px solid var(--c-border-input);
 }
+
+/* ── print / "Download report" ─────────────────────────────── */
+.printHead,
+.printPart {
+  display: none;
+}
+@media print {
+  .printHead {
+    display: block;
+    margin: 0 0 8px;
+    font-size: 12px;
+    color: var(--c-text-muted);
+  }
+  .printPart {
+    display: block;
+    margin: 16px 0 8px;
+    font-family: var(--font-display);
+    font-size: 18px;
+    break-after: avoid;
+  }
+  .main {
+    padding: 0;
+    max-width: none;
+  }
+  .answersHead [role='tablist'],
+  .legend {
+    display: none;
+  }
+}

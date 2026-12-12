@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useAudioContextState } from '../audio/audioContext';
 import { QUALITY_PRESETS } from '../audio/quality';
@@ -381,6 +382,9 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
       </div>
       <div className={s.body}>{open && <SettingsBody />}</div>
       <div className={s.foot}>
+        <Link to="/privacy" className={s.privacy} onClick={onClose}>
+          Privacy and your data
+        </Link>
         <Button variant="primary" onClick={onClose}>
           Done
         </Button>

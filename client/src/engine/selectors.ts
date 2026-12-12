@@ -26,7 +26,11 @@ export const partLabel = (s: EngineState) => `Part ${partNumber(s.stage)}`;
 /** Part time in ms (virtual clock). */
 export const partElapsedMs = (s: EngineState) => Math.max(0, s.clock - s.partStartedAt);
 export const partNominalMs = (s: EngineState) =>
-  partNumber(s.stage) === 1 ? TIMING.P1_NOMINAL_MS : TIMING.P3_NOMINAL_MS;
+  partNumber(s.stage) !== 1
+    ? TIMING.P3_NOMINAL_MS
+    : s.plan.length === 'full'
+      ? TIMING.P1_NOMINAL_FULL_MS
+      : TIMING.P1_NOMINAL_MS;
 
 export const examinerSpeaking = (s: EngineState) => s.turn.type === 'examiner' && !s.turn.fallback;
 

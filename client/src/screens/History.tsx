@@ -19,6 +19,7 @@ import { formatDuration } from '../engine/format';
 import { findCard } from '../engine/plan';
 import { deleteAllData } from '../engine/session';
 import { toast } from '../store/toast';
+import { useTitle } from '../engine/useTitle';
 import s from './History.module.css';
 
 // Recharts is heavy and needed only here.
@@ -194,6 +195,7 @@ function Content({ tests, issues }: { tests: HistoryTest[]; issues: RecurringIss
 }
 
 export default function History() {
+  useTitle('Your progress');
   const { data, error, load } = useHistory();
   const [confirm, setConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);

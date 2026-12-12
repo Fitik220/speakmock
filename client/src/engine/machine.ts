@@ -16,7 +16,7 @@ import type {
 } from '@shared/index';
 import { FOLLOWUPS } from './followups';
 import { textHash } from './lines';
-import type { TestPlan } from './plan';
+import { OCCUPATION_Q, occupationOf, type TestPlan } from './plan';
 import { SCRIPT, type Line } from './script';
 
 // ── exam timing (virtual ms) ────────────────────────────────────────────
@@ -39,10 +39,13 @@ export const TIMING = {
   P1_WHY_MAX: 2,
   /** Part 3: how long after the answer the examiner waits for the server's choice. */
   P3_DECISION_MS: 4_000,
+  /** Part 1: how long after "Do you work…?" the examiner waits for its transcript. */
+  BRANCH_WAIT_MS: 3_000,
   /** Part 3 without the server: a follow-up after an answer shorter than this. */
   P3_SHORT_ANSWER_MS: 15_000,
   /** Nominal part length shown in the header ("/ ~5:00"). */
   P1_NOMINAL_MS: 180_000,
+  P1_NOMINAL_FULL_MS: 300_000,
   P3_NOMINAL_MS: 300_000,
 } as const;
 
@@ -110,6 +113,13 @@ export interface PendingDecision {
   result: FollowupChoice | 'unavailable' | null;
 }
 
+/** Waiting for the transcript of "Do you work…?". result: null = not yet, '' = none. */
+export interface PendingBranch {
+  answerId: string;
+  deadline: number;
+  result: string | null;
+}
+
 export interface Checkpoint {
   clock: number;
   turn: Turn;
@@ -141,6 +151,8 @@ export interface EngineState {
   whyAsked?: number;
   /** Set between a Part 3 answer and what the examiner asks next. */
   decision?: PendingDecision | null;
+  /** Set between "Do you work…?" and the first Part 1 topic. */
+  branch?: PendingBranch | null;
   /** "Start of the current question" — where a resumed session restarts. */
   checkpoint: Checkpoint;
   answers: Answer[];
@@ -169,6 +181,8 @@ export type EngineEvent =
     }
   /** The server's choice, or null if it could not make one. */
   | { type: 'FOLLOWUP'; now: number; answerId: string; choice: FollowupChoice | null }
+  /** The transcript of "Do you work…?", or null if there is none. */
+  | { type: 'BRANCH'; now: number; answerId: string; text: string | null }
   /** Recording could not start (mic missing) — back to waiting. */
   | { type: 'ANSWER_ABORTED'; now: number; answerId: string }
   /** Audio saved — fills in the media fields (or drops the answer if nothing was recorded). */
@@ -307,8 +321,31 @@ function chosenFollowup(s: EngineState, d: PendingDecision): Line | undefined {
   return FOLLOWUPS.find((f) => f.id === followupId);
 }
 
+/** After the last introduction question: wait for the job / studies answer, if there is one. */
+function startBranch(s: EngineState, preface: Line[]): EngineState {
+  const last = s.answers.at(-1);
+  const answered = s.question?.id === OCCUPATION_Q && last?.questionId === OCCUPATION_Q;
+  if (!s.plan.jobTopic || !answered || last.noResponse) return chooseBranch(s, '', preface);
+  const branch = { answerId: last.id, deadline: s.clock + TIMING.BRANCH_WAIT_MS, result: null };
+  return say({ ...s, branch }, preface.length ? preface : [ackFor(last.id)], 'decide');
+}
+
+function chooseBranch(s: EngineState, text: string, preface: Line[] = []): EngineState {
+  const { jobTopic, ...plan } = s.plan;
+  const topics =
+    jobTopic && occupationOf(text) === 'job' ? [jobTopic, ...plan.topics.slice(1)] : plan.topics;
+  return nextTopic({ ...s, plan: { ...plan, topics }, stage: 'p1', branch: null }, 0, preface);
+}
+
 /** "Okay." is over: go on if the choice is known or the time is up, else wait. */
 function decide(s: EngineState): EngineState {
+  const b = s.branch;
+  if (b) {
+    if (b.result === null && s.clock < b.deadline) {
+      return s.turn.type === 'deciding' ? s : setTurn(s, { type: 'deciding' });
+    }
+    return chooseBranch(s, b.result ?? '');
+  }
   const d = s.decision;
   if (!d) return next(s);
   if (d.result === null && s.clock < d.deadline) {
@@ -321,6 +358,12 @@ function decide(s: EngineState): EngineState {
 
 /** Lines that may be needed right after the current answer — to load them early. */
 export function upcomingLines(s: EngineState): Line[] {
+  const jobTopic = s.plan.jobTopic;
+  if (jobTopic && (s.branch || (s.turn.type === 'answering' && s.question?.id === OCCUPATION_Q))) {
+    const studies = s.plan.topics[0];
+    const opening = (t: typeof studies) => [SCRIPT.topicIntro(t), questionLine(p1Of(t, 0))];
+    return [...(s.branch ? [] : SCRIPT.acks), ...opening(studies), ...opening(jobTopic)];
+  }
   if (s.turn.type === 'answering' && s.question && !s.question.parentId) {
     if (s.stage === 'p3') return [...SCRIPT.acks];
     if (s.stage === 'p1' && s.question.whyFollowup) return [SCRIPT[s.question.whyFollowup]];
@@ -335,6 +378,9 @@ export function upcomingLines(s: EngineState): Line[] {
 function enterPart(s: EngineState, stage: Stage): EngineState {
   return { ...s, stage, partStartedAt: s.clock, askedInPart: 0, block: 0, question: null };
 }
+
+const p1Of = (t: { questions: Part1Question[] }, i: number): AskedQuestion =>
+  ({ id: t.questions[i].id, text: t.questions[i].text }) as AskedQuestion;
 
 function p1Question(s: EngineState, block: number, index: number): AskedQuestion {
   const intro = block < 0;
@@ -396,7 +442,7 @@ function next(s: EngineState, preface: Line[] = []): EngineState {
     case 'intro': {
       const i = (s.question?.index ?? -1) + 1;
       if (i < s.plan.intro.length) return ask(s, p1Question(s, -1, i), preface);
-      return nextTopic({ ...s, stage: 'p1' }, 0, preface);
+      return startBranch(s, preface);
     }
     case 'p1': {
       const q = s.question;
@@ -565,6 +611,7 @@ export function createSession(cfg: StartConfig): EngineState {
     repeatsUsed: 0,
     whyAsked: 0,
     decision: null,
+    branch: null,
     checkpoint: { clock: 0, turn: { type: 'done' } },
     answers: [],
     answerSeq: 0,
@@ -653,6 +700,13 @@ export function reduce(state: EngineState, ev: EngineEvent): EngineState {
         decision: { ...s.decision, result: ev.choice ?? 'unavailable' } as const,
       };
       // Still saying "Okay.", or paused: applied when that is over.
+      return t.type === 'deciding' && !s.paused ? decide(known) : known;
+    }
+
+    case 'BRANCH': {
+      const b = s.branch;
+      if (b?.answerId !== ev.answerId || b.result !== null) return s;
+      const known = { ...s, branch: { ...b, result: ev.text ?? '' } };
       return t.type === 'deciding' && !s.paused ? decide(known) : known;
     }
 

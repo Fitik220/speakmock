@@ -7,6 +7,8 @@ export interface AudioStorage {
   /** Stores the file, returns its storage path (relative, used as the key). */
   save(sessionId: string, answerId: string, ext: string, data: Buffer): Promise<string>;
   get(path: string): Promise<Buffer>;
+  /** One recording; a missing file is not an error. */
+  delete(path: string): Promise<void>;
   /** Every recording of a test. */
   deleteSession(sessionId: string): Promise<void>;
 }
@@ -35,6 +37,10 @@ export class LocalDiskStorage implements AudioStorage {
 
   get(path: string): Promise<Buffer> {
     return readFile(this.resolve(path));
+  }
+
+  async delete(path: string): Promise<void> {
+    await rm(this.resolve(path), { force: true });
   }
 
   async deleteSession(sessionId: string): Promise<void> {

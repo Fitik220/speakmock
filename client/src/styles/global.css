@@ -35,7 +35,7 @@ input {
 }
 
 :focus-visible {
-  outline: none;
+  outline: 2px solid transparent; /* shows in forced-colors mode */
   box-shadow: var(--focus-ring);
 }
 
@@ -84,4 +84,36 @@ input {
   .spinner {
     animation-duration: 2.4s;
   }
+}
+
+/* Printing Results (Download report): the page only, no app chrome. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  html,
+  body,
+  .page {
+    background: #fff !important;
+  }
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  header,
+  button,
+  dialog,
+  [role='tablist'],
+  [data-print='hide'] {
+    display: none !important;
+  }
+  article {
+    break-inside: avoid;
+  }
+}
+
+.routeLoading {
+  align-items: center;
+  justify-content: center;
+  color: var(--c-text-2);
 }

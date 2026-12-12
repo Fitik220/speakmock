@@ -314,3 +314,21 @@
   flex: none;
   margin-top: 1px;
 }
+
+.pageFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  padding: 0 24px 28px;
+  font-size: 13px;
+  color: var(--c-text-2);
+}
+.footLink {
+  color: var(--c-text-2);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.footLink:hover {
+  color: var(--c-text);
+}

@@ -20,6 +20,8 @@ const answerSchema = new Schema(
     /** For follow-ups (questionId "followup:<id>"): the question they belong to. */
     parentQuestionId: { type: String, default: '' },
     audioPath: { type: String, default: '' },
+    /** Set when the recording was removed after AUDIO_RETENTION_DAYS. */
+    audioDeletedAt: { type: Date, default: null },
     mimeType: { type: String, default: '' },
     durationMs: { type: Number, default: 0 },
     /** Time above the client's speech threshold; null = not measured. */

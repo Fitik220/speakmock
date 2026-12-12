@@ -139,6 +139,13 @@ const effects: EngineEffects = {
 
   speechMs: () => active?.vad?.speechMs,
 
+  readTranscript: (state, answerId) =>
+    state.serverSessionId
+      ? api
+          .transcript(state.serverSessionId, answerId, TIMING.BRANCH_WAIT_MS / SPEED)
+          .then((r) => (r.status === 'done' ? r.text : null))
+      : Promise.resolve(null),
+
   // Sent while the audio is still uploading: the server waits for it.
   chooseFollowup: (state, answerId) =>
     state.serverSessionId
@@ -243,13 +250,15 @@ export async function startTest({ mode, cardId }: StartOptions): Promise<EngineS
   const sessionId = `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   // Topics of earlier tests are not repeated. Unknown (offline) → a random plan.
   const used = await api.usedTopics().catch(() => undefined);
-  const plan = buildPlan(cardId, { used });
+  const plan = buildPlan(cardId, { used, length: useSettings.getState().testLength });
   const body = createBody({ sessionId, mode, plan });
   let serverSessionId: string | null = null;
   try {
     serverSessionId = (await api.createTest(body)).id;
   } catch (e) {
-    if (!(e instanceof ApiError) || !e.retryable || e.status === 429) throw e;
+    // Offline: start anyway, the upload queue creates the session later. Refused: stop here.
+    const refused = e instanceof ApiError && (e.status === 429 || e.code === 'capacity');
+    if (!(e instanceof ApiError) || !e.retryable || refused) throw e;
   }
   await registerSession(sessionId, body, serverSessionId);
 

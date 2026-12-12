@@ -16,7 +16,7 @@ const usageLogSchema = new Schema(
     costIsEstimate: { type: Boolean, default: false },
     model: { type: String, default: '' },
     provider: { type: String, default: '' },
-    createdAt: { type: Date, default: () => new Date() },
+    createdAt: { type: Date, default: () => new Date(), index: true },
   },
   { versionKey: false },
 );
