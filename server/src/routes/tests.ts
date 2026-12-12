@@ -430,9 +430,11 @@ export function testsRouter({
         answerId: String(req.params.answerId),
         sessionId: session._id,
       }).lean();
-      const audio = a?.audioPath ? await storage.get(a.audioPath).catch(() => null) : null;
-      if (a?.audioDeletedAt) throw new HttpError(410, 'Recordings are kept for 30 days.');
-      if (!a || !audio) throw new HttpError(404, 'Recording not found.');
+      if (!a || (!a.audioPath && !a.audioDeletedAt))
+        throw new HttpError(404, 'Recording not found.');
+      const audio = a.audioDeletedAt ? null : await storage.get(a.audioPath).catch(() => null);
+      // Deleted after the retention period, or lost with the disk (a restart on Render Free).
+      if (!audio) throw new HttpError(410, 'Recording no longer available.');
 
       const base = a.mimeType.split(';')[0].trim().toLowerCase();
       res.set({

@@ -16,7 +16,16 @@ export const config = {
   isProduction: process.env.NODE_ENV === 'production',
   /** Set by `npm run dev` (.env.development). Unset NODE_ENV is NOT development. */
   isDevelopment: process.env.NODE_ENV === 'development',
-  clientOrigin: str(process.env.CLIENT_ORIGIN, 'http://localhost:5173'),
+  /**
+   * Origins CORS lets in (comma-separated; "*" inside one matches any part of a host name,
+   * e.g. https://speakmock-*.vercel.app for previews). CLIENT_ORIGIN is the older single name.
+   */
+  allowedOrigins: list(
+    process.env.ALLOWED_ORIGINS || process.env.CLIENT_ORIGIN,
+    'http://localhost:5173',
+  ),
+  /** Proxies in front of the server: 1 = Render alone, 2 = Vercel rewrite + Render. */
+  trustProxy: num(process.env.TRUST_PROXY, 1),
   mongoUri: process.env.MONGODB_URI?.trim() ?? '',
   openrouterKey: process.env.OPENROUTER_API_KEY?.trim() ?? '',
   sttModel: str(process.env.STT_MODEL, 'openai/whisper-large-v3-turbo'),
@@ -49,5 +58,9 @@ export const config = {
   audioRetentionDays: num(process.env.AUDIO_RETENTION_DAYS, 30),
   /** GET /api/admin/stats needs it in X-Admin-Token. Empty = no admin route. */
   adminToken: process.env.ADMIN_TOKEN?.trim() ?? '',
-  uploadsDir: str(process.env.UPLOADS_DIR, fileURLToPath(new URL('../uploads', import.meta.url))),
+  /** Answer recordings. On Render Free: /tmp/uploads (lost on every restart). */
+  uploadsDir: str(
+    process.env.AUDIO_DIR || process.env.UPLOADS_DIR,
+    fileURLToPath(new URL('../uploads', import.meta.url)),
+  ),
 };

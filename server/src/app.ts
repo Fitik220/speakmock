@@ -10,22 +10,34 @@ import { adminRouter } from './routes/admin.js';
 import { createLimiters } from './protect/limits.js';
 
 export interface AppDeps extends Omit<TestsRouterDeps, 'limiters'> {
-  clientOrigin: string;
+  /** Exact origins, or patterns with "*" for one part of a host name. */
+  allowedOrigins: string[];
+  /** Proxies in front of the server (express "trust proxy"). */
+  trustProxy?: number;
   adminToken?: string;
   /** Multiplies every rate limit (tests). */
   rateLimitScale?: number;
 }
 
+const escapeRe = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
+
+/** CORS origin check: exact origins, or "*" standing for one part of a host name. */
+export function originMatcher(allowed: string[]): (string | RegExp)[] {
+  return allowed.map((o) =>
+    o.includes('*') ? new RegExp(`^${o.split('*').map(escapeRe).join('[a-z0-9-]+')}$`, 'i') : o,
+  );
+}
+
 export function createApp(deps: AppDeps) {
   const app = express();
-  // Behind one proxy on hosting (Render/Railway): req.ip = the real client.
-  app.set('trust proxy', 1);
+  // Behind proxies on hosting (Render, plus the Vercel rewrite): req.ip = the real client.
+  app.set('trust proxy', deps.trustProxy ?? 1);
   app.disable('x-powered-by');
 
   app.use(helmet());
   app.use(
     cors({
-      origin: deps.clientOrigin,
+      origin: originMatcher(deps.allowedOrigins),
       allowedHeaders: ['Content-Type', 'X-User-Id', 'Range'],
       exposedHeaders: ['Retry-After', 'Content-Range', 'Accept-Ranges'],
     }),

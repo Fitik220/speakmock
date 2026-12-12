@@ -1,0 +1,93 @@
+# Render Blueprint: the API server (Express). Render → New → Blueprint → this repository.
+# Secrets are `sync: false`: Render asks for them once, when the Blueprint is created.
+# The client is on Vercel (vercel.json) and reaches this service through /api/* rewrites.
+services:
+  - type: web
+    name: speakmock-api # URL: https://speakmock-api.onrender.com (also in vercel.json)
+    runtime: node
+    region: frankfurt # closest to Tashkent
+    # Free: sleeps after 15 min without requests (first request ~1 min), disk lost on restart.
+    plan: free
+    # Starter + disk (recordings survive restarts): see DEPLOY.md, "Starter + disk".
+    # plan: 0.5c-512mb # Starter
+    # npm workspaces: install from the repo root (one lockfile), then build the server only.
+    # MONGOMS_DISABLE_POSTINSTALL: the test-only MongoDB binary is not downloaded.
+    buildCommand: MONGOMS_DISABLE_POSTINSTALL=1 npm ci --include=dev && npm run build -w server
+    startCommand: npm start -w server
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - server/**
+        - package.json
+        - package-lock.json
+        - render.yaml
+      ignoredPaths:
+        - server/test/**
+    # disk:
+    #   name: audio
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: '26'
+      - key: NODE_ENV
+        value: production
+      # Vercel rewrite + Render's own proxy: two hops before the server.
+      - key: TRUST_PROXY
+        value: '2'
+      # Free: temporary, lost on restart (old recordings answer 410).
+      - key: AUDIO_DIR
+        value: /tmp/uploads
+      # With the disk above: /var/data/uploads
+      # - key: AUDIO_DIR
+      #   value: /var/data/uploads
+
+      # Secrets: typed in on Blueprint creation.
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+      # The Vercel domain(s), comma-separated; "*" = one part of a host name (previews).
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: KEEP_USER_IDS
+        sync: false
+      - key: DEV_UNLIMITED_USER_IDS
+        sync: false
+
+      # Models and providers (as in server/.env.example).
+      - key: STT_MODEL
+        value: openai/whisper-large-v3-turbo
+      - key: STT_PROVIDERS
+        value: groq
+      - key: STT_FALLBACK_PROVIDERS
+        value: deepinfra
+      - key: STT_PRICE_PER_SEC
+        value: '0.000011'
+      - key: LLM_MODEL
+        value: deepseek/deepseek-v4-pro
+      - key: LLM_FALLBACK_MODEL
+        value: deepseek/deepseek-v4-flash
+      - key: LLM_PROVIDERS
+        value: deepinfra,relace
+      - key: LLM_REASONING
+        value: 'off'
+      - key: LLM_TIMEOUT_SEC
+        value: '180'
+      - key: SCORING_FEEDBACK_MODEL
+        value: deepseek/deepseek-v4.1-flash
+      - key: FOLLOWUP_MODEL
+        value: deepseek/deepseek-v4.1-flash
+      - key: FOLLOWUP_PROVIDERS
+        value: fireworks,deepinfra,together
+
+      # Limits.
+      - key: MAX_TESTS_PER_DAY
+        value: '5'
+      - key: DAILY_BUDGET_USD
+        value: '2'
+      - key: AUDIO_RETENTION_DAYS
+        value: '30'

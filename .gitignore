@@ -11,3 +11,7 @@ server/.data/
 
 # Calibration cases (third-party transcripts, real tests): local only
 calibration/
+
+# Build / hosting
+client/tsconfig.tsbuildinfo
+.vercel

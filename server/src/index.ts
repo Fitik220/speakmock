@@ -58,7 +58,8 @@ const app = createApp({
   allowRescore: config.isDevelopment,
   markDev: config.isDevelopment,
   keepUserIds: config.keepUserIds,
-  clientOrigin: config.clientOrigin,
+  allowedOrigins: config.allowedOrigins,
+  trustProxy: config.trustProxy,
   budget: createBudget(config.dailyBudgetUsd),
   adminToken: config.adminToken,
 });

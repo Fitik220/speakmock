@@ -212,7 +212,11 @@ ROADMAP.md
 - [x] Тест сестры: переоценён в Atlas (6/6/5/6 → 6), в holdout как "stale" — TRF 6.5 двухлетней давности, сейчас сама оценивает себя на 5.5–6; MAE показывается и без него
 
 ### Этап 8b — Деплой
-- [ ] Деплой: клиент — Cloudflare Pages / Vercel, сервер — Render / Railway, БД — Atlas free
+- [ ] Деплой: клиент — Vercel (`vercel.json`: сборка client/, SPA-фолбэк, /api/* → Render, кеш), сервер — Render Free, Frankfurt (`render.yaml` Blueprint), БД — существующий Atlas. Инструкция — DEPLOY.md
+- [x] Сервер к деплою: ALLOWED_ORIGINS (CORS, шаблоны с *), TRUST_PROXY (Vercel + Render = 2), AUDIO_DIR (/tmp/uploads на Free), 410 «Recording no longer available» и для пропавшего с диска файла; незавершённые распознавания и оценки подхватываются при старте (stt.resume, scorer.resume)
+- [x] OG-картинка с абсолютным URL (SITE_URL или домен Vercel при сборке)
+- [ ] Проверка по живым URL: /api/health, главная, озвучка, создание теста, загрузка ответа, админ-статистика
+- **Starter + диск:** в `render.yaml` `plan: 0.5c-512mb`, раскомментировать `disk` (/var/data, 1 ГБ) и `AUDIO_DIR=/var/data/uploads`, запушить (подробно — DEPLOY.md, «Переход на Starter + диск»)
 - **Готово, когда:** приложение открыто по ссылке и выдерживает реальных пользователей.
 
 ### Потом (вне MVP)

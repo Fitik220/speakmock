@@ -70,11 +70,7 @@ function usePlayer(load: (a: Answer) => Promise<Blob | undefined>) {
     }
     if (wanted.current !== a.id) return;
     if (!blob) {
-      return toast(
-        gone
-          ? 'Recordings are kept for 30 days. This one has been deleted.'
-          : "Couldn't load this recording.",
-      );
+      return toast(gone ? 'Recording no longer available.' : "Couldn't load this recording.");
     }
     url.current = URL.createObjectURL(blob);
     const el = new Audio(url.current);

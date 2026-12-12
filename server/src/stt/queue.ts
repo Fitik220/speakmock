@@ -122,7 +122,12 @@ export function createSttQueue(opts: SttQueueOptions) {
       return;
     }
 
-    const audio = fresh?.audio ?? (await opts.storage.get(a.audioPath));
+    // The disk is gone after a restart on Render Free: say so instead of a file path.
+    const audio =
+      fresh?.audio ??
+      (await opts.storage.get(a.audioPath).catch(() => {
+        throw new Error('recording no longer on the server (restart)');
+      }));
     const ext = a.audioPath.split('.').pop() ?? 'webm';
     const mimeType = a.mimeType.split(';')[0] || EXT_MIME[ext] || 'audio/webm';
 

@@ -114,7 +114,7 @@ function build(
     sttWaitMs: 300,
     log: () => {},
   });
-  const deps = { storage, stt, scorer, followups, maxTestsPerDay, clientOrigin: ORIGIN };
+  const deps = { storage, stt, scorer, followups, maxTestsPerDay, allowedOrigins: [ORIGIN] };
   app = createApp({ ...deps, ...over });
 }
 

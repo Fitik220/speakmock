@@ -34,7 +34,7 @@ function build(over: Partial<AppDeps> = {}) {
     scorer: idle as unknown as AppDeps['scorer'],
     followups: idle as unknown as AppDeps['followups'],
     maxTestsPerDay: 50,
-    clientOrigin: 'http://localhost:5173',
+    allowedOrigins: ['http://localhost:5173'],
     ...over,
   });
 }

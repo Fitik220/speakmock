@@ -64,13 +64,14 @@ export function adminRouter(token: string): Router {
   });
   r.get(
     '/stats',
-    wrap(async (_req, res) => {
+    wrap(async (req, res) => {
       const now = Date.now();
       const [day, week] = await Promise.all([
         period(new Date(now - DAY_MS)),
         period(new Date(now - 7 * DAY_MS)),
       ]);
-      res.json({ generatedAt: new Date(now), day, week });
+      // yourIp: the address the rate limits see; a proxy's address means TRUST_PROXY is too low.
+      res.json({ generatedAt: new Date(now), yourIp: req.ip, day, week });
     }),
   );
   return r;

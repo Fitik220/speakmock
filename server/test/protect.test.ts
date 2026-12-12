@@ -33,7 +33,7 @@ function build(over: Partial<AppDeps> = {}) {
     scorer: idle as unknown as AppDeps['scorer'],
     followups: idle as unknown as AppDeps['followups'],
     maxTestsPerDay: 50,
-    clientOrigin: 'http://localhost:5173',
+    allowedOrigins: ['http://localhost:5173'],
     ...over,
   });
 }
@@ -181,7 +181,41 @@ describe('audio retention', () => {
       .get(`/api/tests/${s.id}/answers/old-00001/audio`)
       .set('X-User-Id', user);
     expect(r.status).toBe(410);
+    expect(r.body.error).toBe('Recording no longer available.');
     expect(await deleteOldAudio(storage, 30)).toBe(0);
+  });
+
+  it('answers 410 when the file is gone with the disk (restart on Render Free)', async () => {
+    const s = await TestSession.create({ clientSessionId: 'ret-0002', userId: user, mode: 'p1' });
+    await Answer.create({
+      answerId: 'lost-0001',
+      sessionId: s._id,
+      part: 'p1',
+      questionId: 'q',
+      audioPath: `${s.id}/lost-0001.webm`, // never written
+      mimeType: 'audio/webm',
+      stt: { status: 'done', text: 'hello there' },
+    });
+    const r = await request(app)
+      .get(`/api/tests/${s.id}/answers/lost-0001/audio`)
+      .set('X-User-Id', user);
+    expect(r.status).toBe(410);
+  });
+});
+
+describe('CORS origins', () => {
+  it('lets in exact origins and "*" patterns, nothing else', async () => {
+    build({ allowedOrigins: ['https://speakmock.vercel.app', 'https://speakmock-*.vercel.app'] });
+    const from = async (origin: string) =>
+      (await request(app).get('/api/health').set('Origin', origin)).headers[
+        'access-control-allow-origin'
+      ];
+    expect(await from('https://speakmock.vercel.app')).toBe('https://speakmock.vercel.app');
+    expect(await from('https://speakmock-git-dev-me.vercel.app')).toBe(
+      'https://speakmock-git-dev-me.vercel.app',
+    );
+    expect(await from('https://evil.example')).toBeUndefined();
+    expect(await from('https://speakmock-x.vercel.app.evil.example')).toBeUndefined();
   });
 });
 
