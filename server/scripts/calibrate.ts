@@ -4,6 +4,8 @@
 //   expected.json { FC, LR, GRA, PR, overall, source, group? }  (null = not known)
 //                 group "anchor": quoted in the scoring prompt as a reference, so it is
 //                 left out of the runs (it would grade itself); the rest is the holdout.
+//                 group "stale": an old official result (the level may have moved since);
+//                 kept in the holdout, and MAE is also shown without such cases.
 // Scores with the current prompt; nothing is written to the database.
 //
 //   npm run calibrate -w server -- [--only a,b] [--label before] [--concurrency 3]
@@ -33,7 +35,10 @@ const ROOT = fileURLToPath(new URL('../../calibration/', import.meta.url));
 const KEYS = ['FC', 'LR', 'GRA', 'PR'] as const;
 type Key = (typeof KEYS)[number];
 type Bands = Record<Key, number> & { overall: number };
-type Expected = Record<Key | 'overall', number | null> & { source: string; group?: 'anchor' };
+type Expected = Record<Key | 'overall', number | null> & {
+  source: string;
+  group?: 'anchor' | 'stale';
+};
 
 interface CaseAnswer {
   part: 'p1' | 'p2' | 'p3';
@@ -239,12 +244,23 @@ function summary(rows: Row[]) {
     halo4: ok.length ? r2(same4.length / ok.length) : null,
     halo3: ok.length ? r2(same3.length / ok.length) : null,
     meanSpread: r2(spread),
-    costUsd: r2(rows.reduce((a, r) => a + r.costUsd, 0) * 1000) / 1000,
+    costUsd: Number(rows.reduce((a, r) => a + r.costUsd, 0).toFixed(4)),
     fallbackReplies: rows.reduce(
       (a, r) =>
         a + Object.entries(r.replies ?? {}).reduce((b, [m, n]) => b + (m === model ? 0 : n), 0),
       0,
     ),
+    overallWithoutStale: (() => {
+      const d = ok.filter((r) => r.expected.group !== 'stale' && r.expected.overall !== null);
+      return d.length
+        ? {
+            n: d.length,
+            mae: r2(
+              d.reduce((a, r) => a + Math.abs(r.ours!.overall - r.expected.overall!), 0) / d.length,
+            ),
+          }
+        : null;
+    })(),
     costPerTest: ok.length
       ? Number((ok.reduce((a, r) => a + r.costUsd, 0) / ok.length).toFixed(4))
       : null,
@@ -268,7 +284,9 @@ function table(rows: Row[], s: ReturnType<typeof summary>): string {
     const exp = `${KEYS.map((k) => fmt(e[k])).join('/')} → ${fmt(e.overall)}`;
     const ours = o ? `${KEYS.map((k) => o[k]).join('/')} → ${o.overall}` : (r.error ?? '');
     const d = o && e.overall !== null ? sign(r2(o.overall - e.overall)) : '–';
-    out.push(`| ${r.id}${r.textOnly ? ' (text)' : ''} | ${r.mode} | ${exp} | ${ours} | ${d} |`);
+    out.push(
+      `| ${r.id}${r.textOnly ? ' (text)' : ''}${e.group === 'stale' ? ' (old ref)' : ''} | ${r.mode} | ${exp} | ${ours} | ${d} |`,
+    );
   }
   out.push('', '| | n | MAE | bias (+ = we score higher) |', '|---|---|---|---|');
   for (const [k, v] of Object.entries(s.stats)) {
@@ -276,6 +294,9 @@ function table(rows: Row[], s: ReturnType<typeof summary>): string {
   }
   out.push(
     '',
+    s.overallWithoutStale && rows.some((r) => r.expected.group === 'stale')
+      ? `Overall MAE without old references: ${s.overallWithoutStale.mae} (n ${s.overallWithoutStale.n}).`
+      : '',
     `Halo: all 4 criteria equal in ${Math.round((s.halo4 ?? 0) * 100)}% of cases; FC = LR = GRA in ${Math.round((s.halo3 ?? 0) * 100)}%.`,
     `Mean spread of FC/LR/GRA: ${s.meanSpread} bands. Cost: $${s.costUsd} ($${s.costPerTest} per test).`,
     `Replies from the fallback model: ${s.fallbackReplies}.`,

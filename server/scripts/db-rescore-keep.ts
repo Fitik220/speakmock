@@ -53,10 +53,17 @@ try {
       providers: config.llmProviders,
       timeoutMs: config.llmTimeoutMs,
     });
+    // Same split as the server: bands on the main model, feedback on the fast one.
+    const fastLlm = createOpenRouterLlm({
+      apiKey: config.openrouterKey,
+      providers: config.followupProviders,
+    });
     const scorer = createScorer({
       llm,
       model: config.llmModel,
       fallbackModel: config.llmFallbackModel,
+      feedback: { llm: fastLlm, model: config.feedbackModel },
+      reasoning: config.llmReasoning,
     });
     for (const s of sessions) {
       await scorer.score(String(s._id), { force: true });

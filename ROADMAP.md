@@ -209,7 +209,7 @@ ROADMAP.md
 - [x] GET /api/admin/stats (X-Admin-Token)
 - [x] Калибровка, раунд 2: anchors (3 эталона ielts.org в промпте оценки) и holdout (MAE только по нему); оценка на deepseek-v4-pro (MAE 0.85 → 0.65, ~$0.012 за полный тест), уточнения Part 3 на Flash (FOLLOWUP_MODEL)
 - [x] Оценка на Pro: только ZDR-провайдеры (data_collection deny), баллы (вызов A) на Pro, разбор ответов (B) на Flash параллельно (SCORING_FEEDBACK_MODEL); разбор на Results появляется раньше баллов; точная оценка с десятыми против halo, вызов A без рассуждений (LLM_REASONING=off: ~10 с до баллов, ~$0.008 за тест; PROMPT_VERSION 2026-12-12.5)
-- [ ] Тест сестры: заполнить expected.json, переоценить в Atlas, добавить в holdout
+- [x] Тест сестры: переоценён в Atlas (6/6/5/6 → 6), в holdout как "stale" — TRF 6.5 двухлетней давности, сейчас сама оценивает себя на 5.5–6; MAE показывается и без него
 
 ### Этап 8b — Деплой
 - [ ] Деплой: клиент — Cloudflare Pages / Vercel, сервер — Render / Railway, БД — Atlas free
