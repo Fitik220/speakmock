@@ -24,10 +24,16 @@ export const config = {
   /** Tried once, only after every attempt on sttProviders failed. */
   sttFallbackProviders: list(process.env.STT_FALLBACK_PROVIDERS, 'deepinfra'),
   sttPricePerSec: num(process.env.STT_PRICE_PER_SEC, 0.000011),
-  llmModel: str(process.env.LLM_MODEL, 'deepseek/deepseek-v4.1-flash'),
+  /** Scoring (bands and feedback). Chosen by calibration round 2. */
+  llmModel: str(process.env.LLM_MODEL, 'deepseek/deepseek-v4-pro'),
   llmFallbackModel: str(process.env.LLM_FALLBACK_MODEL, 'deepseek/deepseek-v4-flash'),
   /** Preferred order: a steady provider keeps the prompt cache and the bands stable. */
-  llmProviders: list(process.env.LLM_PROVIDERS, 'fireworks,deepinfra,together'),
+  llmProviders: list(process.env.LLM_PROVIDERS, 'baidu,streamlake,relace'),
+  /** A reasoning model on a long test can think for over a minute. */
+  llmTimeoutMs: num(process.env.LLM_TIMEOUT_SEC, 180) * 1000,
+  /** Part 3 follow-up choice: speed matters more than depth, the candidate is waiting. */
+  followupModel: str(process.env.FOLLOWUP_MODEL, 'deepseek/deepseek-v4.1-flash'),
+  followupProviders: list(process.env.FOLLOWUP_PROVIDERS, 'fireworks,deepinfra,together'),
   maxTestsPerDay: num(process.env.MAX_TESTS_PER_DAY, 5),
   /** User ids the daily limit does not apply to. */
   unlimitedUserIds: list(process.env.DEV_UNLIMITED_USER_IDS, '').map((s) => s.toLowerCase()),

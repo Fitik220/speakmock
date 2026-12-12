@@ -1,10 +1,14 @@
 // Calibration: our bands vs an examiner's, on cases in calibration/<case>/.
 //   answers.json  { mode, source, note?, wpm?, answers: [{ part, question, text | audio,
 //                   longTurn?, followup?, words?, segments?, durationMs?, status?, noResponse? }] }
-//   expected.json { FC, LR, GRA, PR, overall, source }  (null = not known)
+//   expected.json { FC, LR, GRA, PR, overall, source, group? }  (null = not known)
+//                 group "anchor": quoted in the scoring prompt as a reference, so it is
+//                 left out of the runs (it would grade itself); the rest is the holdout.
 // Scores with the current prompt; nothing is written to the database.
 //
 //   npm run calibrate -w server -- [--only a,b] [--label before] [--concurrency 3]
+//                                  [--model slug] [--providers a,b] [--timeout sec]
+//                                  [--with-anchors]
 //
 // Text-only answers get even word timings (wpm, default 140): the speed and
 // pause data the model sees are then made up, and Pronunciation simply follows
@@ -25,7 +29,7 @@ const ROOT = fileURLToPath(new URL('../../calibration/', import.meta.url));
 const KEYS = ['FC', 'LR', 'GRA', 'PR'] as const;
 type Key = (typeof KEYS)[number];
 type Bands = Record<Key, number> & { overall: number };
-type Expected = Record<Key | 'overall', number | null> & { source: string };
+type Expected = Record<Key | 'overall', number | null> & { source: string; group?: 'anchor' };
 
 interface CaseAnswer {
   part: 'p1' | 'p2' | 'p3';
@@ -57,8 +61,23 @@ const arg = (name: string) => {
 const only = arg('only')?.split(',');
 const label = arg('label') ?? 'run';
 const concurrency = Number(arg('concurrency') ?? 3);
+const model = arg('model') ?? config.llmModel;
+const providers = arg('providers')?.split(',') ?? config.llmProviders;
+const withAnchors = process.argv.includes('--with-anchors');
 
-const llm = createOpenRouterLlm({ apiKey: config.openrouterKey, providers: config.llmProviders });
+const timeoutMs = arg('timeout') ? Number(arg('timeout')) * 1000 : config.llmTimeoutMs;
+const base = createOpenRouterLlm({ apiKey: config.openrouterKey, providers, timeoutMs });
+/** Replies per model: shows when the fallback model stepped in. */
+const replies = new Map<string, Record<string, number>>();
+const llmFor = (id: string): typeof base => ({
+  complete: async (req) => {
+    const res = await base.complete(req);
+    const m = replies.get(id) ?? {};
+    m[req.model] = (m[req.model] ?? 0) + 1;
+    replies.set(id, m);
+    return res;
+  },
+});
 const stt = createOpenRouterStt({
   apiKey: config.openrouterKey,
   model: config.sttModel,
@@ -134,6 +153,7 @@ interface Row {
   rationales?: Record<string, string>;
   error?: string;
   costUsd: number;
+  replies?: Record<string, number>;
 }
 
 async function runCase(id: string): Promise<Row> {
@@ -147,8 +167,8 @@ async function runCase(id: string): Promise<Row> {
     const r = await scoreTest(
       await inputOf(dir, c),
       {
-        llm,
-        model: config.llmModel,
+        llm: llmFor(id),
+        model,
         fallbackModel: config.llmFallbackModel,
         onUsage: (u) => (costUsd += u.costUsd ?? 0),
         log: (m) => console.log(`  [${id}] ${m}`),
@@ -165,6 +185,7 @@ async function runCase(id: string): Promise<Row> {
     row.error = (e as Error).message.slice(0, 120);
   }
   row.costUsd = costUsd;
+  row.replies = replies.get(id);
   console.log(`${id}: ${row.ours ? JSON.stringify(row.ours) : row.error}`);
   return row;
 }
@@ -202,12 +223,23 @@ function summary(rows: Row[]) {
     halo3: ok.length ? r2(same3.length / ok.length) : null,
     meanSpread: r2(spread),
     costUsd: r2(rows.reduce((a, r) => a + r.costUsd, 0) * 1000) / 1000,
+    fallbackReplies: rows.reduce(
+      (a, r) =>
+        a + Object.entries(r.replies ?? {}).reduce((b, [m, n]) => b + (m === model ? 0 : n), 0),
+      0,
+    ),
+    costPerTest: ok.length
+      ? Number((ok.reduce((a, r) => a + r.costUsd, 0) / ok.length).toFixed(4))
+      : null,
   };
 }
 
 function table(rows: Row[], s: ReturnType<typeof summary>): string {
   const out = [
-    `# Calibration — prompt ${PROMPT_VERSION} (${label}), ${new Date().toISOString().slice(0, 16)}`,
+    `# Calibration — prompt ${PROMPT_VERSION} (${label}), ${model}, ${new Date().toISOString().slice(0, 16)}`,
+    withAnchors
+      ? 'Anchors included: they are also in the prompt.'
+      : 'Holdout only (anchors left out).',
     '',
     '| case | mode | expected FC/LR/GRA/PR → overall | ours FC/LR/GRA/PR → overall | Δ overall |',
     '|---|---|---|---|---|',
@@ -227,11 +259,16 @@ function table(rows: Row[], s: ReturnType<typeof summary>): string {
   out.push(
     '',
     `Halo: all 4 criteria equal in ${Math.round((s.halo4 ?? 0) * 100)}% of cases; FC = LR = GRA in ${Math.round((s.halo3 ?? 0) * 100)}%.`,
-    `Mean spread of FC/LR/GRA: ${s.meanSpread} bands. Cost: $${s.costUsd}.`,
+    `Mean spread of FC/LR/GRA: ${s.meanSpread} bands. Cost: $${s.costUsd} ($${s.costPerTest} per test).`,
+    `Replies from the fallback model: ${s.fallbackReplies}.`,
     'In text-only cases Pronunciation follows the other criteria (no audio).',
   );
   return out.join('\n');
 }
+
+const isAnchor = (id: string) =>
+  (JSON.parse(readFileSync(join(ROOT, id, 'expected.json'), 'utf8')) as Expected).group ===
+  'anchor';
 
 async function main() {
   if (!existsSync(ROOT)) throw new Error(`No calibration folder: ${ROOT}`);
@@ -244,8 +281,9 @@ async function main() {
     )
     .map((d) => d.name)
     .filter((id) => !only || only.includes(id))
+    .filter((id) => withAnchors || only || !isAnchor(id))
     .sort();
-  console.log(`${ids.length} cases, prompt ${PROMPT_VERSION}, model ${config.llmModel}`);
+  console.log(`${ids.length} cases, prompt ${PROMPT_VERSION}, model ${model} (${providers})`);
   const rows: Row[] = [];
   for (let i = 0; i < ids.length; i += concurrency) {
     rows.push(...(await Promise.all(ids.slice(i, i + concurrency).map(runCase))));
@@ -257,7 +295,7 @@ async function main() {
   const base = join(ROOT, '_results', `${PROMPT_VERSION}-${label}`);
   writeFileSync(
     `${base}.json`,
-    JSON.stringify({ promptVersion: PROMPT_VERSION, label, rows, summary: s }, null, 2),
+    JSON.stringify({ promptVersion: PROMPT_VERSION, label, model, rows, summary: s }, null, 2),
   );
   writeFileSync(`${base}.md`, md);
   console.log(`\nSaved ${base}.md`);

@@ -207,6 +207,7 @@ ROADMAP.md
 - [x] Дневной предохранитель DAILY_BUDGET_USD (503 + сообщение на Start), GET /api/status
 - [x] Автоудаление аудио старше AUDIO_RETENTION_DAYS (при старте и раз в сутки), 410 на удалённую запись
 - [x] GET /api/admin/stats (X-Admin-Token)
+- [x] Калибровка, раунд 2: anchors (3 эталона ielts.org в промпте оценки) и holdout (MAE только по нему); оценка на deepseek-v4-pro (MAE 0.85 → 0.65, ~$0.012 за полный тест), уточнения Part 3 на Flash (FOLLOWUP_MODEL)
 
 ### Этап 8b — Деплой
 - [ ] Деплой: клиент — Cloudflare Pages / Vercel, сервер — Render / Railway, БД — Atlas free

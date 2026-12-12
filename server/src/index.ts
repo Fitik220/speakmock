@@ -11,7 +11,15 @@ import { createBudget } from './protect/budget.js';
 import { scheduleAudioRetention } from './protect/retention.js';
 
 const storage = new LocalDiskStorage(config.uploadsDir);
-const llm = createOpenRouterLlm({ apiKey: config.openrouterKey, providers: config.llmProviders });
+const llm = createOpenRouterLlm({
+  apiKey: config.openrouterKey,
+  providers: config.llmProviders,
+  timeoutMs: config.llmTimeoutMs,
+});
+const fastLlm = createOpenRouterLlm({
+  apiKey: config.openrouterKey,
+  providers: config.followupProviders,
+});
 const scorer = createScorer({
   llm,
   model: config.llmModel,
@@ -27,7 +35,7 @@ const stt = createSttQueue({
   pricePerSec: config.sttPricePerSec,
 });
 
-const followups = createFollowupDecider({ llm, model: config.llmModel, stt });
+const followups = createFollowupDecider({ llm: fastLlm, model: config.followupModel, stt });
 
 if (!config.openrouterKey)
   console.warn('[server] OPENROUTER_API_KEY is not set — STT and scoring will fail');

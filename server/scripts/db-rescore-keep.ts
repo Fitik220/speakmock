@@ -51,6 +51,7 @@ try {
     const llm = createOpenRouterLlm({
       apiKey: config.openrouterKey,
       providers: config.llmProviders,
+      timeoutMs: config.llmTimeoutMs,
     });
     const scorer = createScorer({
       llm,
