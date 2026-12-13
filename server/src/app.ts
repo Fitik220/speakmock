@@ -32,7 +32,7 @@ export function originMatcher(allowed: string[]): (string | RegExp)[] {
 
 export function createApp(deps: AppDeps) {
   const app = express();
-  // Behind proxies on hosting (Render, plus the Vercel rewrite): req.ip = the real client.
+  // Behind proxies on hosting (Vercel → Cloudflare → Render): req.ip = the real client.
   app.set('trust proxy', deps.trustProxy ?? 1);
   app.disable('x-powered-by');
 

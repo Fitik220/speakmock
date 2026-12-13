@@ -25,7 +25,7 @@ export const config = {
     process.env.ALLOWED_ORIGINS || process.env.CLIENT_ORIGIN,
     'http://localhost:5173',
   ).map((o) => o.replace(/\/+$/, '')),
-  /** Proxies in front of the server: 1 = Render alone, 2 = Vercel rewrite + Render. */
+  /** Proxies in front of the server: 1 locally; 4 = Vercel → Cloudflare → Render balancer. */
   trustProxy: num(process.env.TRUST_PROXY, 1),
   mongoUri: process.env.MONGODB_URI?.trim() ?? '',
   openrouterKey: process.env.OPENROUTER_API_KEY?.trim() ?? '',

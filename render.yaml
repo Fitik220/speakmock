@@ -33,9 +33,11 @@ services:
         value: '26'
       - key: NODE_ENV
         value: production
-      # Vercel rewrite + Render's own proxy: two hops before the server.
+      # Hops before the server (measured 2026-12-13 via /api/admin/stats forwardedFor):
+      # Vercel rewrite → Cloudflare → Render load balancer → server. Direct calls to
+      # onrender.com have one hop less, so their X-Forwarded-For can be forged (rate limits only).
       - key: TRUST_PROXY
-        value: '2'
+        value: '4'
       # Free: temporary, lost on restart (old recordings answer 410).
       - key: AUDIO_DIR
         value: /tmp/uploads

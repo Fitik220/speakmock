@@ -69,7 +69,7 @@
    curl.exe -s -H "X-Admin-Token: <ADMIN_TOKEN>" https://<домен>.vercel.app/api/admin/stats
    ```
 
-   В ответе `yourIp` должен совпадать с твоим IP. Если там адрес Vercel, увеличь `TRUST_PROXY` на 1.
+   В ответе `yourIp` должен совпадать с твоим IP. Если там адрес Vercel, поправь `TRUST_PROXY`: в `forwardedFor` видна цепочка, нужно число адресов после твоего.
 
 5. Render → сервис → **Logs**: строки `[stt] ... done` и `[score] ... done` без ошибок.
 
