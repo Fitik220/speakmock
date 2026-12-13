@@ -71,7 +71,15 @@ export function adminRouter(token: string): Router {
         period(new Date(now - 7 * DAY_MS)),
       ]);
       // yourIp: the address the rate limits see; a proxy's address means TRUST_PROXY is too low.
-      res.json({ generatedAt: new Date(now), yourIp: req.ip, day, week });
+      // proxyChain: X-Forwarded-For as it arrives, to count the hops for TRUST_PROXY.
+      res.json({
+        generatedAt: new Date(now),
+        yourIp: req.ip,
+        proxyChain: req.ips.length ? req.ips : (req.get('X-Forwarded-For') ?? ''),
+        forwardedFor: req.get('X-Forwarded-For') ?? '',
+        day,
+        week,
+      });
     }),
   );
   return r;
