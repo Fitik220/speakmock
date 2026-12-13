@@ -216,7 +216,7 @@ ROADMAP.md
 - [x] Сервер к деплою: ALLOWED_ORIGINS (CORS, шаблоны с *), TRUST_PROXY (Vercel + Render = 2), AUDIO_DIR (/tmp/uploads на Free), 410 «Recording no longer available» и для пропавшего с диска файла; незавершённые распознавания и оценки подхватываются при старте (stt.resume, scorer.resume)
 - [x] OG-картинка с абсолютным URL (SITE_URL или домен Vercel при сборке)
 - [x] Живые URL: https://speakmock-dun.vercel.app (клиент), https://speakmock-api.onrender.com (API). Проверено 2026-12-13: /api/health и /api/status через Vercel, главная, /privacy, SPA-фолбэк, озвучка, кеш-заголовки, OG с абсолютным URL, создание теста, загрузка ответа → распознан за ~3 с, запись обратно (Range, no-store), загрузка 8 МБ через rewrite Vercel, CORS (свой домен — да, чужой — нет)
-- [ ] Админ-статистика по ADMIN_TOKEN на живом сервере, `yourIp` = IP пользователя (проверка TRUST_PROXY)
+- [x] Админ-статистика по ADMIN_TOKEN на живом сервере (без токена — 404). Цепочка прокси: Vercel → Cloudflare → балансировщик Render, поэтому TRUST_PROXY=4 (с 2 все пользователи делили один лимит по IP Cloudflare); `yourIp` = IP пользователя. Прямые запросы на onrender.com могут подделать X-Forwarded-For (обходят только лимиты по IP; дневной бюджет действует)
 - **Starter + диск:** в `render.yaml` `plan: 0.5c-512mb`, раскомментировать `disk` (/var/data, 1 ГБ) и `AUDIO_DIR=/var/data/uploads`, запушить (подробно — DEPLOY.md, «Переход на Starter + диск»)
 - **Готово, когда:** приложение открыто по ссылке и выдерживает реальных пользователей.
 
