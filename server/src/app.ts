@@ -23,9 +23,11 @@ const escapeRe = (s: string) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
 
 /** CORS origin check: exact origins, or "*" standing for one part of a host name. */
 export function originMatcher(allowed: string[]): (string | RegExp)[] {
-  return allowed.map((o) =>
-    o.includes('*') ? new RegExp(`^${o.split('*').map(escapeRe).join('[a-z0-9-]+')}$`, 'i') : o,
-  );
+  return allowed
+    .map((o) => o.replace(/\/+$/, ''))
+    .map((o) =>
+      o.includes('*') ? new RegExp(`^${o.split('*').map(escapeRe).join('[a-z0-9-]+')}$`, 'i') : o,
+    );
 }
 
 export function createApp(deps: AppDeps) {
@@ -43,6 +45,11 @@ export function createApp(deps: AppDeps) {
     }),
   );
   app.use(express.json({ limit: '50kb' }));
+  // Per-user data: never kept by a CDN or browser cache (Vercel adds "public" otherwise).
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
 
   const limiters = createLimiters(deps.rateLimitScale);
   app.use('/api', limiters.all);

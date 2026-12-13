@@ -205,7 +205,8 @@ describe('audio retention', () => {
 
 describe('CORS origins', () => {
   it('lets in exact origins and "*" patterns, nothing else', async () => {
-    build({ allowedOrigins: ['https://speakmock.vercel.app', 'https://speakmock-*.vercel.app'] });
+    // Pasted with a trailing slash: still matches the browser's Origin.
+    build({ allowedOrigins: ['https://speakmock.vercel.app/', 'https://speakmock-*.vercel.app'] });
     const from = async (origin: string) =>
       (await request(app).get('/api/health').set('Origin', origin)).headers[
         'access-control-allow-origin'

@@ -20,10 +20,11 @@ export const config = {
    * Origins CORS lets in (comma-separated; "*" inside one matches any part of a host name,
    * e.g. https://speakmock-*.vercel.app for previews). CLIENT_ORIGIN is the older single name.
    */
+  // A browser's Origin never ends in "/": one pasted with it would never match.
   allowedOrigins: list(
     process.env.ALLOWED_ORIGINS || process.env.CLIENT_ORIGIN,
     'http://localhost:5173',
-  ),
+  ).map((o) => o.replace(/\/+$/, '')),
   /** Proxies in front of the server: 1 = Render alone, 2 = Vercel rewrite + Render. */
   trustProxy: num(process.env.TRUST_PROXY, 1),
   mongoUri: process.env.MONGODB_URI?.trim() ?? '',
